@@ -74,6 +74,14 @@ class Notes:
         return parse_range(self.header.get("images", ""))
 
 
+def model_family(text) -> str:
+    """'claude-xyz-5-2' / 'Xyz 5.2' / 'xyz' -> 'xyz': a model's name without
+    vendor prefix and version, for telling whether two readers differ."""
+    t = re.sub(r"claude", " ", str(text or "").lower())
+    words = re.findall(r"[a-zа-яіїєґ]+", t)
+    return words[0] if words else ""
+
+
 def image_number(text):
     m = re.search(r"\d+", str(text or ""))
     return int(m.group(0)) if m else None

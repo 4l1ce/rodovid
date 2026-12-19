@@ -118,8 +118,9 @@ stop at the first step that answers the question (details in
 7. **Continuous reading of running text** (deeds, court records, whole
    villages «на всяк випадок») is the last resort and needs approval.
 
-**Say the size before spending it.** Before any run of more than 30 images
-(one agent or several), tell the person: how many images, which step of the
+**Say the size before spending it.** Count it with
+`python3 "${CLAUDE_PLUGIN_ROOT}/skills/scan-transcribe/scripts/readlog.py" plan --from <a> --to <b>`.
+Before any run of more than 30 images (one agent or several), tell the person: how many images, which step of the
 ladder, what it can answer, and what the cheaper alternative is; then wait
 for a yes. A «так, починай» for a plan covers the steps named in it, not
 follow-up ranges the agents discover later. When a run ends without an

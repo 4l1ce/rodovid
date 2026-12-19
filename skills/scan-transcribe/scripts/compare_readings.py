@@ -71,11 +71,7 @@ def same(a, b) -> bool:
     return fa == fb
 
 
-def model_family(text) -> str:
-    """'claude-xyz-5-2' / 'Xyz 5.2' / 'xyz' -> 'xyz'."""
-    t = re.sub(r"claude", " ", str(text or "").lower())
-    words = re.findall(r"[a-zа-яіїєґ]+", t)
-    return words[0] if words else ""
+model_family = agent_notes.model_family
 
 
 def _key(f):

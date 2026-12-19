@@ -104,8 +104,10 @@ Apply it to every reading of a handwritten scan, by you or by a sub-agent:
   until the person or a zoomed re-reading settles it.
 - **Say which model read.** Start every transcription report with two
   lines: «Перше читання: <модель>» and «Друге читання: <модель>» or
-  «Друге читання: не робилось». Take the model from what you passed when
-  starting the reader, not from the reader's own words. If both lines name
+  «Друге читання: не робилось». Take them from
+  `python3 "${CLAUDE_SKILL_DIR}/scripts/readlog.py" summary <notes files>`,
+  which reads the models you passed (written in the notes headers), not
+  from the reader's own words. If both lines name
   the same model, add «не незалежне». When no second reading was done for
   an entry a conclusion depends on, offer it as the next step.
 - **The main conversation is not switched.** Only sub-agents get another
@@ -218,7 +220,12 @@ where most of the cost went into reading that could not change the answer.
 
 Every reader gets, in its brief, the path of its own notes file and the
 model it was started with; the file follows `references/schema.md`,
-«Agent notes file», and is the checkpoint list.
+«Agent notes file», and is the checkpoint list. Before a run, size it with
+`python3 "${CLAUDE_SKILL_DIR}/scripts/readlog.py" plan --from <a> --to <b>`
+(`--kind headings` for mapping): it gives the blocks and says when the run
+is over 30 images and needs the person's yes. After each block,
+`readlog.py summary <notes files>` shows what was read, what only partly
+(for «Що лишилося») and what is left.
 
 Read long ranges (dozens to hundreds of images) as **sequential blocks** of
 10–20 images (up to 50 for heading-only mapping), one reader at a time in the browser: you, or one `scan-reader`
