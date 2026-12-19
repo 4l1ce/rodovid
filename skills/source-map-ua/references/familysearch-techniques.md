@@ -38,9 +38,11 @@ image number field) and pressing the page's own buttons (e.g. «Следующи
 - Film viewer: `https://www.familysearch.org/search/film/<DGS>?i=<n-1>`;
   the image-number field accepts a number + Enter; next/previous buttons
   step through images. Zoom with the viewer and screenshot regions.
-- Split long ranges across several reader agents (e.g. 121–220, 221–320)
-  and record exactly which images each one finished; browser
-  connections drop.
+- Read long ranges as sequential blocks of 10–20 images (up to 50 for
+  headings only), one reader at a time in the browser, and record exactly
+  which images each block finished; browser connections drop. Several
+  readers at once only for attached files and saved tiles, never in one
+  browser.
 
 ## Catalog work
 - `https://www.familysearch.org/search/catalog/<ID>` → list every item

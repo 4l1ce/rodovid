@@ -35,3 +35,12 @@ def test_model_names_only_in_model_choice():
     bad = [os.path.relpath(f, ROOT) for f in files
            if not f.endswith("model-choice.md") and names.search(read(f))]
     assert not bad, bad
+
+
+def test_no_advice_to_run_readers_in_parallel_in_one_browser():
+    bad_phrases = ["Run several in parallel", "паралельно з іншими читачами",
+                   "Split long ranges across several reader agents", "split this into two scan-reader"]
+    files = SKILLS + glob.glob(os.path.join(ROOT, "agents", "*.md")) + \
+        glob.glob(os.path.join(ROOT, "skills", "*", "references", "*.md")) + [os.path.join(ROOT, "README.md")]
+    hits = [(os.path.relpath(f, ROOT), ph) for f in files for ph in bad_phrases if ph in read(f)]
+    assert not hits, hits
