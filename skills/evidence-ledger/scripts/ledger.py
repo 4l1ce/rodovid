@@ -620,15 +620,28 @@ def _index_only(r) -> bool:
     return "/1:1:" in link or bool(image and not is_scan_image(image))
 
 
+def _duplicate_ids(rows):
+    """IDs used by more than one row (a 0.6.0 ledger could get them after a
+    row was deleted)."""
+    seen = Counter(str(r.get("id") or "").strip() for r in rows if r.get("id"))
+    return sorted(i for i, n in seen.items() if n > 1)
+
+
 def check(path) -> int:
     """Run the gate over every row, e.g. after edits by hand in Excel.
-    Exit code 1 if a row fails."""
+    Exit code 1 if a row fails or an ID is used twice."""
     rows = _rows(path)
     base = os.path.dirname(os.path.abspath(path))
     bad = [(r, why) for r in rows for why in [_gate_problem(r, base)] if why]
-    if not bad:
+    dups = _duplicate_ids(rows)
+    if dups:
+        print(f"ID використано двічі або більше: {', '.join(dups)} — дайте одному з рядків новий ID "
+              "в Excel, щоб `update --id` змінював той рядок, який треба.")
+    if not bad and not dups:
         print(f"Усі {len(rows)} рядків проходять гейт.")
         return 0
+    if not bad:
+        return 1
     print(f"Не проходять гейт ({len(bad)} з {len(rows)}):")
     for r, why in bad:
         print(f"  - {r.get('id')} [{r.get('level')}] {why}")
@@ -676,6 +689,8 @@ def done(path) -> int:
         if level == "hypothesis" and tree not in _TREE_NO and not re.search(r"гіпотез|hypothes", tree):
             open_items.append(f"{cid} {who} — гіпотеза в дереві без позначки «гіпотеза» "
                               f"(«У дереві»: {r.get('tree')})")
+    for cid in _duplicate_ids(rows):
+        open_items.append(f"{cid} — ID використано двічі або більше: дайте одному з рядків новий ID")
     waiting = [r for r in rows if str(r.get("level") or "").strip().lower() == "ймовірно"
                and r.get("read_by") and not r.get("checked_by")]
     if open_items:

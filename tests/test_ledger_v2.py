@@ -61,3 +61,16 @@ def test_columns_found_by_header_not_position(tmp_path):
     p = run("ledger.py", "update", f, "--id", "E002", "--person", "Анна Шульга")
     assert p.returncode == 0, p.err
     assert "Анна Шульга: дочка Николая" in run("ledger.py", "export-md", f).out
+
+
+def test_check_and_done_report_duplicate_ids(tmp_path):
+    f = make(tmp_path)
+    wb = openpyxl.load_workbook(f)
+    ws = wb["Докази"]
+    head = {c.value: c.column for c in ws[1]}
+    ws.cell(row=4, column=head["ID"]).value = "E002"        # a 0.6.0 ledger could hold this
+    wb.save(f)
+    for cmd in ("check", "done"):
+        p = run("ledger.py", cmd, f)
+        assert p.returncode == 1, (cmd, p.out)
+        assert "E002" in p.out and "двічі" in p.out, (cmd, p.out)
