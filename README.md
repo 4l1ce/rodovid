@@ -20,26 +20,34 @@
 | Компонент | Що робить |
 |---|---|
 | skill `rodovid-case` | Оркеструє дослідження: питання → карта джерел → пошук → читання → перевірка → реєстр доказів → нотатка → дерево / архів. Містить 15 перевірених шаблонів міркувань |
-| skill `source-map-ua` | Карта джерел: обласний архів за місцем пошуку (ДАЧО, ДАКО, ДАПО…), ЦДІАК, FamilySearch (DGS), що збереглося і що лише в архіві; прийоми роботи з FamilySearch |
-| skill `metric-index-search` | Python-скрипти для xlsx-індексів метрик: пошук з варіантами прізвищ та імен, реконструкція родин, покриття, QA транскрипцій |
-| skill `scan-transcribe` | Читання сканів (дореформена орфографія, кирилічні числа, стани), схема індексу, запис у xlsx |
-| skill `evidence-ledger` | Реєстр доказів у xlsx з кольорами рівнів і перевірками |
+| skill `source-map-ua` | Карта джерел: обласний архів за місцем пошуку (ДАЧО, ДАКО, ДАПО…), ЦДІАК, FamilySearch (DGS), що збереглося і що лише в архіві; прийоми роботи з FamilySearch. Карта — xlsx-файл (`sourcemap.py`): статус «онлайн немає → запит» лише з датами трьох перевірок |
+| skill `metric-index-search` | Python-скрипти для xlsx-індексів метрик: пошук з варіантами прізвищ (усі відмінки, жіночі форми) та імен, реконструкція родин з усіма смертями, покриття, QA транскрипцій; двори сповідних і ревізій між роками (`households.py`) |
+| skill `scan-transcribe` | Читання сканів (дореформена орфографія, кирилічні числа, стани), схема індексу й аркуш «Двори», один формат файлу нотаток агента, запис у xlsx; звірка двох читань (`compare_readings.py`) і журнал читання (`readlog.py`) |
+| skill `evidence-ledger` | Реєстр доказів у xlsx з кольорами рівнів і перевірками: «підтверджено» від агента лише за двох різних моделей і звірки без розбіжностей; оновлення рядків, перевірка всього файлу, Definition of done |
 | skill `familysearch-tree-sync` | Зміни в дереві FamilySearch лише з джерелом і за згодою |
 | skill `archive-request` | Чернетка запиту до обласного архіву за місцем пошуку або до ЦДІАК |
 | agent `source-scout` | Складає карту джерел по каталогах і описах |
 | agent `scan-reader` | Читає один блок зображень (10–20 знімків) з чекпоінтом; блоки — по черзі, один читач на браузер |
-| agent `evidence-verifier` | Сліпе перечитування і рев'ю висновків |
+| agent `evidence-verifier` | Два окремі запуски: сліпе перечитування (`blind-read`) і рев'ю висновків (`review`) |
 
 ## Скрипти (Python 3 + openpyxl)
 
 ```
 search_index.py   DIR --surname Третьяк [--mode exact|prefix|fuzzy] [--given] [--patronymic] [--role]
-families.py       DIR --surname Бугай --mode prefix
-coverage.py       DIR --kind народження
-check_transcription.py "Борзнянський повіт 1890 рік метрики.xlsx"
-index_writer.py   init|add|update FILE --sheet birth --from rows.json
-ledger.py         init|add|set|update|summary|export-md FILE
+families.py       DIR --surname Бугай --mode prefix [--format json]
+households.py     DIR --surname Шульга [--tolerance 2]
+coverage.py       DIR --kind народження [--format json]
+check_transcription.py "Борзнянський повіт 1890 рік метрики.xlsx" [--strict] [--format json]
+index_writer.py   init|add|update FILE --sheet birth|marriage|death|household --from rows.json
+index_writer.py   add FILE --sheet birth --from-agent-file нотатки-121-140.md
+compare_readings.py перше.md друге.md --out звірка-E007.json
+readlog.py        summary НОТАТКИ… | plan --from 121 --to 320
+ledger.py         init|add|set|update|check|done|summary|export-md FILE
+sourcemap.py      init|add|update|summary|archive-request|export-md FILE
 ```
+
+Скрипти не мають мережі: лише Python 3.9+ і openpyxl. Помилка користувача
+(немає файлу, `.xls`, немає openpyxl) — один рядок українською і код 2.
 
 Приклад: `families.py` по Третяках Борзни 1887–1892 за секунду збирає
 20 родин із дітьми, смертями й хрещеними і сам підсвічує, що «Григорий» і
@@ -85,8 +93,12 @@ ledger.py         init|add|set|update|summary|export-md FILE
 **Які персональні дані він читає і зберігає.** Імена, дати, місця і
 родинні зв'язки людей з архівних документів (майже всі давно померлі); для
 чернеток запитів до архіву — ваші ім'я та контакти. Усе це зберігається
-лише у файлах на вашому комп'ютері чи у вашому проєкті: xlsx-індекси й
-реєстр доказів, нотатки справи в markdown, чернетки запитів. Живих людей
+лише у файлах на вашому комп'ютері чи у вашому проєкті: xlsx-індекси (разом
+з аркушем «Двори»), реєстр доказів, карта джерел (xlsx), файли нотаток
+агентів-читачів (що прочитано на якому знімку і якою моделлю — з них
+складається журнал читання), файли звірки двох читань (JSON), нотатки
+справи в markdown, чернетки запитів. Скрипти плагіна не мають доступу до
+мережі. Живих людей
 не досліджуємо і не додаємо до спільних дерев.
 
 **Якими зовнішніми сервісами користується** — завжди через ваш власний

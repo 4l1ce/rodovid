@@ -32,7 +32,11 @@ and internal описи.
 **Output:** the source-map table
 `| Record | Years | ф.-оп.-спр. | Online (DGS/URL) | Our place? | Status |`
 followed by explicit gaps and a ranked list of next sources to read and
-of cases to request from the archive.
+of cases to request from the archive. Give, for every series, the date of
+each check you made (FamilySearch catalog, Duck Inspector, the archive's
+own scans): the orchestrator records the rows with
+`skills/source-map-ua/scripts/sourcemap.py`, which accepts «онлайн немає →
+запит» only with all three dates.
 
 **Common rules.** Write your whole report in the language of the request
 (usually Ukrainian); transcriptions keep the record's original spelling.
