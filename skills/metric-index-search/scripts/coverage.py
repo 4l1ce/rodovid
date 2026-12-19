@@ -14,21 +14,17 @@ import signal
 import sys
 from collections import defaultdict
 
-from rodovid_common import iter_records, norm
+from rodovid_common import iter_records, month_number
 
 signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 
-MONTHS = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август",
-          "сентябрь", "октябрь", "ноябрь", "декабрь"]
-MONTH_ALIASES = {"генварь": "январь", "майя": "май"}
 KIND_UA = {"birth": "народження", "marriage": "шлюби", "death": "смерті"}
 
 
 def month_of(rec):
-    m = norm(rec.get("Месяц") or "").strip()
-    m = MONTH_ALIASES.get(m, m)
-    if m in MONTHS:
-        return MONTHS.index(m) + 1
+    m = month_number(rec.get("Месяц"))
+    if m:
+        return m
     d = str(rec.get("Дата рождения", "Дата", "Дата смерти") or "")
     if len(d) >= 7 and d[5:7].isdigit():
         return int(d[5:7])

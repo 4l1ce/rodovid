@@ -54,6 +54,64 @@ def surname_core(tok: str) -> str:
             return t[: -len(end)]
     return t
 
+# ---------------------------------------------------------------- months
+_MONTH_FORMS = [
+    # Russian nominative and genitive (pre-reform letters are folded by norm),
+    # Ukrainian nominative and genitive, old «генварь»
+    ("январь", "января", "генварь", "генваря", "січень", "січня"),
+    ("февраль", "февраля", "лютий", "лютого"),
+    ("март", "марта", "березень", "березня"),
+    ("апрель", "апреля", "квітень", "квітня"),
+    ("май", "мая", "майя", "травень", "травня"),
+    ("июнь", "июня", "червень", "червня"),
+    ("июль", "июля", "липень", "липня"),
+    ("август", "августа", "серпень", "серпня"),
+    ("сентябрь", "сентября", "вересень", "вересня"),
+    ("октябрь", "октября", "жовтень", "жовтня"),
+    ("ноябрь", "ноября", "листопад", "листопада"),
+    ("декабрь", "декабря", "грудень", "грудня"),
+]
+_MONTH_ABBR = [("янв", "генв", "січ"), ("фев", "лют"), ("мар", "бер"), ("апр", "квіт"),
+               ("мая", "трав"), ("июн", "черв"), ("июл", "лип"), ("авг", "серп"),
+               ("сен", "сент", "вер"), ("окт", "жовт"), ("ноя", "нояб", "лис", "листоп"),
+               ("дек", "груд")]
+
+
+_MONTH_LOOKUP = {}
+_MONTH_ABBR_LOOKUP = {}
+
+
+def _build_month_lookup():
+    for i, forms in enumerate(_MONTH_FORMS, start=1):
+        for f in forms:
+            _MONTH_LOOKUP[norm(f)] = i
+    for i, forms in enumerate(_MONTH_ABBR, start=1):
+        for f in forms:
+            _MONTH_ABBR_LOOKUP[norm(f)] = i
+
+
+_build_month_lookup()
+
+
+def month_number(value):
+    """Month as 1–12 from a month cell: «Январь», «января», «Генварь»,
+    «січень», «січня», «Мартъ», «янв.», 3 or "3". None if not a month."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value if 1 <= value <= 12 else None
+    text = str(value).strip()
+    if re.fullmatch(r"\d{1,2}(\.0)?", text):
+        n = int(float(text))
+        return n if 1 <= n <= 12 else None
+    n = norm(text).strip(" .,")
+    if n in _MONTH_LOOKUP:
+        return _MONTH_LOOKUP[n]
+    if str(value).strip().endswith(".") or len(n) <= 4:
+        return _MONTH_ABBR_LOOKUP.get(n)
+    return None
+
+
 # ---------------------------------------------------------------- given names
 def _load_name_groups() -> dict[str, str]:
     path = os.path.join(HERE, "given_names.json")
