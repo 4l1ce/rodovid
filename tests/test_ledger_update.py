@@ -68,3 +68,11 @@ def test_update_unknown_id(tmp_path):
     f = make(tmp_path)
     p = run("ledger.py", "update", f, "--id", "E099", "--tree", "так")
     assert p.returncode != 0 and "E099" in (p.out + p.err)
+
+
+def test_update_can_clear_a_field(tmp_path):
+    f = make(tmp_path)
+    assert run("ledger.py", "update", f, "--id", "E001", "--tree", "так").returncode == 0
+    p = run("ledger.py", "update", f, "--id", "E001", "--tree", "")
+    assert p.returncode == 0, p.err
+    assert row(f, "E001")["У дереві"] in (None, "")

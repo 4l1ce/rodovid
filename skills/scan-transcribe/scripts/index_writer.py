@@ -311,7 +311,7 @@ def update(path, kind, changes, **where):
                           f"(--number, --name, --year):\n- {found}")
     row = rows[0]
     for name, val in changes.items():
-        ws.cell(row=row, column=header[name], value=val)
+        ws.cell(row=row, column=header[name]).value = val if val != "" else None
     _mark_uncertain(ws, row, header)
     wb.save(path)
     print(f"{title}, рядок {row}: змінено {', '.join(changes)}")

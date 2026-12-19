@@ -393,7 +393,8 @@ def _write_row(ws, row, c, cmap):
     for key, col in cmap.items():
         if key in c:
             val = c.get(key)
-            cell = ws.cell(row=row, column=col, value=val if val != "" else None)
+            cell = ws.cell(row=row, column=col)
+            cell.value = val if val != "" else None      # ws.cell(value=None) would not clear it
             if key == "link" and val:
                 cell.hyperlink = str(val)
 
