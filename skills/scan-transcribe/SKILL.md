@@ -148,6 +148,11 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/index_writer.py" add  "<file>" --sheet marr
 python3 "${CLAUDE_SKILL_DIR}/scripts/index_writer.py" add  "<file>" --sheet death    --from rows.json
 ```
 
+Readings by agents go in without retyping:
+`index_writer.py add "<file>" --sheet birth --from-agent-file <notes.md>`
+takes the «Поля» rows of an agent notes file (`references/schema.md`,
+«Agent notes file»), one index row per image and entry, in modern spelling.
+
 Rows are JSON objects with the schema's column names; the writer rejects
 unknown columns, rows without `Файл`, dates not written as `YYYY-MM-DD`
 (`YYYY-MM` or `YYYY` when that is all the record gives) and sex other than
@@ -207,6 +212,10 @@ where most of the cost went into reading that could not change the answer.
   started from this skill as well.
 
 ## Long ranges
+
+Every reader gets, in its brief, the path of its own notes file and the
+model it was started with; the file follows `references/schema.md`,
+«Agent notes file», and is the checkpoint list.
 
 Read long ranges (dozens to hundreds of images) as **sequential blocks** of
 10–20 images (up to 50 for heading-only mapping), one reader at a time in the browser: you, or one `scan-reader`

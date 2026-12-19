@@ -4,6 +4,7 @@
   index_writer.py init   "Борзнянський повіт 1893 рік метрики.xlsx"
   index_writer.py add    FILE --sheet birth    --from rows.json
   index_writer.py add    FILE --sheet marriage --json '[{...}, ...]'
+  index_writer.py add    FILE --sheet birth    --from-agent-file notes-121-140.md
   index_writer.py update FILE --sheet birth --church Троицкая --year 1893 --number 12 \
                          --name Афанасий --set '{"Файл": "https://…/ark:/61903/3:1:…"}'
 
@@ -328,6 +329,11 @@ def main(argv=None):
     p = sub.add_parser("add"); p.add_argument("file")
     p.add_argument("--sheet", choices=list(SCHEMA), required=True)
     p.add_argument("--json"); p.add_argument("--from", dest="src")
+    p.add_argument("--from-agent-file", dest="agent_file",
+                   help="an agent notes file (schema.md, «Agent notes file»): its «Поля» rows "
+                        "grouped by image and entry become index rows")
+    p.add_argument("--keep-letters", action="store_true",
+                   help="with --from-agent-file: keep pre-reform letters (default: modern spelling)")
     p.add_argument("--allow-duplicates", action="store_true",
                    help="add rows even if the same record is already in the sheet")
     p = sub.add_parser("update", help="change fields of one existing row")
@@ -340,6 +346,17 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == "init":
         init(a.file); print(f"Створено {a.file}")
+        return
+    if a.cmd == "add" and a.agent_file:
+        import agent_notes
+        try:
+            notes = agent_notes.read_notes(a.agent_file)
+        except agent_notes.NotesError as e:
+            fail(str(e))
+        data = agent_notes.rows_for_index(notes, a.keep_letters)
+        if not data:
+            fail(f"У {a.agent_file} немає рядків у таблиці «Поля» — нічого додавати.")
+        add(a.file, a.sheet, data, a.allow_duplicates)
         return
     data = _load_json(a)
     if a.cmd == "update":
