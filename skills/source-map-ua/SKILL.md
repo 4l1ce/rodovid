@@ -38,6 +38,16 @@ metadata:
   xlsx indexes). While a sub-agent works in the browser, tell the person not
   to use FamilySearch there; if they mention another research chat running in
   the same browser, warn that both will be slower and may disconnect.
+- **Models.** A handwritten record a conclusion rests on is read by two
+  different models: the first reading by the model that
+  `scan-transcribe/references/model-choice.md` names as first reader, the
+  blind second reading by the model it names as second reader. The agents
+  have `model: inherit` and would otherwise run on this conversation's
+  model, so pass the model explicitly every time you start `scan-reader` or
+  `evidence-verifier`, and write the model you passed (not what the agent
+  says about itself) into the ledger as `read_model` / `checked_model`. If
+  another model cannot be started here, say so: a second reading by the
+  same model is «не незалежне», and the claim stays at most «ймовірно».
 - **Levels.** Only підтверджено / ймовірно / гіпотеза / не знайдено.
   «Підтверджено» needs a blind second reading (evidence-verifier or the
   person). One reading, however clear, is at most «ймовірно» — in reports
