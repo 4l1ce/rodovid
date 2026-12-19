@@ -7,10 +7,14 @@ uncertain readings per column. Every finding points to sheet + row + scan.
 
   check_transcription.py "Борзнянський повіт 1890 рік метрики.xlsx"
   check_transcription.py DIR --max-findings 40
+  check_transcription.py DIR --strict            # exit code 1 if there is any «помилка»
+  check_transcription.py DIR --format json
 """
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import re
 import sys
 from collections import Counter, defaultdict
@@ -35,7 +39,8 @@ def as_int(v):
         return None
 
 
-def check_file(path, max_findings):
+def check_file(path):
+    """QA of one workbook as data: totals, uncertain readings, findings."""
     findings = []
     uncertain = defaultdict(Counter)
     totals = Counter()
@@ -117,24 +122,33 @@ def check_file(path, max_findings):
             if missing:
                 findings.insert(0, ("помилка", kind, 1, "", "", f"бракує стовпчиків: {missing}"))
 
-    out = sys.stdout
-    out.write(f"## {path.split('/')[-1]}\n\n")
+    order = {"помилка": 0, "увага": 1, "інфо": 2}
+    return {"file": os.path.basename(path), "totals": dict(totals), "index_only": index_only,
+            "uncertain": {k: dict(v) for k, v in uncertain.items()},
+            "findings": [dict(zip(("level", "sheet", "row", "church", "image", "message"), f))
+                         for f in sorted(findings, key=lambda f: order[f[0]])]}
+
+
+def render_md(res, max_findings, out):
+    totals, findings = res["totals"], res["findings"]
+    out.write(f"## {res['file']}\n\n")
     out.write("Записів: " + ", ".join(f"{k} {v}" for k, v in totals.items()) + "\n")
-    if index_only:
-        out.write(f"З них лише за індексом (скан не відкривали): {index_only} — "
+    if res["index_only"]:
+        out.write(f"З них лише за індексом (скан не відкривали): {res['index_only']} — "
                   "висновки з них не вище «ймовірно»\n")
     out.write("\n")
     out.write("Частка невпевнених прочитань (позначки (?) / неразборчиво):\n")
-    for kind, cnt in uncertain.items():
-        top = ", ".join(f"{c} {n} ({n * 100 // max(totals[kind], 1)}%)" for c, n in cnt.most_common(4))
+    for kind, cnt in res["uncertain"].items():
+        top = ", ".join(f"{c} {n} ({n * 100 // max(totals[kind], 1)}%)"
+                        for c, n in Counter(cnt).most_common(4))
         out.write(f"- {kind}: {top}\n")
-    levels = Counter(f[0] for f in findings)
-    out.write(f"\nЗнахідки: " + ", ".join(f"{k} {v}" for k, v in levels.items()) + "\n\n")
+    levels = Counter(f["level"] for f in findings)
+    out.write("\nЗнахідки: " + ", ".join(f"{k} {v}" for k, v in levels.items()) + "\n\n")
     if findings:
         out.write("| Рівень | Книга | Рядок | Церква | Скан | Що |\n|---|---|---|---|---|---|\n")
-        order = {"помилка": 0, "увага": 1, "інфо": 2}
-        for f in sorted(findings, key=lambda f: order[f[0]])[:max_findings]:
-            out.write("| " + " | ".join(str(x) for x in f) + " |\n")
+        for f in findings[:max_findings]:
+            out.write("| " + " | ".join(str(f[k]) for k in ("level", "sheet", "row", "church", "image",
+                                                             "message")) + " |\n")
         if len(findings) > max_findings:
             out.write(f"\n… ще {len(findings) - max_findings}\n")
     out.write("\n")
@@ -145,9 +159,19 @@ def main(argv=None):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--max-findings", type=int, default=30)
+    ap.add_argument("--format", choices=["md", "json"], default="md")
+    ap.add_argument("--strict", action="store_true",
+                    help="exit with code 1 if any finding has the level «помилка»")
     args = ap.parse_args(argv)
-    for p in expand_paths(args.paths):
-        check_file(p, args.max_findings)
+    results = [check_file(p) for p in expand_paths(args.paths)]
+    if args.format == "json":
+        json.dump(results, sys.stdout, ensure_ascii=False, indent=1, default=str)
+        sys.stdout.write("\n")
+    else:
+        for res in results:
+            render_md(res, args.max_findings, sys.stdout)
+    if args.strict and any(f["level"] == "помилка" for r in results for f in r["findings"]):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

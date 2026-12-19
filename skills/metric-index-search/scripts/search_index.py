@@ -122,7 +122,7 @@ def main(argv=None):
     hits = sorted(merged.values(), key=lambda h: (h["year"], h["date"], h["sheet"], h["row"]))
     out = sys.stdout
     if args.format == "json":
-        json.dump(hits, out, ensure_ascii=False, indent=1)
+        json.dump(hits, out, ensure_ascii=False, indent=1, default=str)
         return
     if args.format == "csv":
         w = csv.DictWriter(out, fieldnames=list(hits[0].keys()) if hits else ["year"])

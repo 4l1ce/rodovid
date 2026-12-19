@@ -88,9 +88,13 @@ read the workbook some other way.
 | Script | Use |
 |---|---|
 | `search_index.py PATHS --surname X [--surname Y] [--given] [--patronymic] [--role] [--kind] [--years] [--church] [--mode exact\|prefix\|fuzzy]` | Every record mentioning the surname, one line per record, with the role it appears in (батько, мати, хрещені, наречений, поручителі, померлий, примітка), the spelling matched and its score, scan file and transcriber's note |
-| `families.py PATHS --surname X [--father Name] [--mode]` | Groups births by father → sibships; mothers; child deaths with the same father; recurring godparents. Flags anomalies automatically: several mothers under one father; the same mother under two fathers' names (misreading or another name form: Григорий/Георгий, Феодор Никитин/Марков, Михаил/Мирон); a father too young for a child (Радіон, 4 р., у 19-річного батька) |
+| `families.py PATHS --surname X [--father Name] [--mode]` | Groups births by father → sibships; mothers; child deaths with the same father, the father's own death and his wife's; every other death with the surname under «Інші смерті з цим прізвищем»; recurring godparents. Flags anomalies automatically: several mothers under one father; the same mother under two fathers' names (misreading or another name form: Григорий/Георгий, Феодор Никитин/Марков, Михаил/Мирон); a father too young for a child (Радіон, 4 р., у 19-річного батька) |
 | `coverage.py PATHS [--kind] [--church]` | Records per church per month — shows missing churches and months |
-| `check_transcription.py PATHS` | QA of a workbook: schema, numbering gaps/duplicates per church, date consistency, sex vs. counter column, implausible ages, share of uncertain readings per column |
+| `check_transcription.py PATHS [--strict]` | QA of a workbook: schema, numbering gaps/duplicates per year, place and church, date consistency, sex vs. counter column, implausible ages, share of uncertain readings per column; `--strict` exits with 1 when there is a «помилка» |
+
+`families.py`, `coverage.py` and `check_transcription.py` take `--format
+json` (and `search_index.py` `--format json|csv`) when the result goes to
+another script or a file; read the markdown yourself otherwise.
 
 ## Online index results go into a workbook first
 

@@ -13,10 +13,12 @@ the report exactly once: attached to a family, or under «Інші смерті 
   families.py DIR --surname Третьяк
   families.py DIR --surname Бугай --mode prefix --min-children 1
   families.py DIR --surname Шульга --father Николай
+  families.py DIR --surname Шульга --format json
 """
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from collections import Counter, defaultdict
@@ -309,6 +311,29 @@ def render_md(res, out):
                       f"{rec.summary().replace('|', '/')} | {rec.image_label} |\n")
 
 
+def to_json(res):
+    fams = []
+    for key, f in res["families"]:
+        fams.append({
+            "father": f["names"].most_common(1)[0][0],
+            "spellings": [n for n, _ in f["names"].most_common()],
+            "ranks": dict(f["ranks"]), "mothers": dict(f["mothers"]),
+            "children": f["children"], "child_deaths": f["deaths"], "own_death": f["own_death"],
+            "wife_deaths": f["wife_deaths"],
+            "recurring_godparents": {g: c for g, c in f["godparents"].items() if c > 1},
+            "without_patronymic": f["no_patronymic"],
+        })
+    return {
+        "query": res["query"], "families": fams,
+        "same_mother_two_fathers": [{"mother": mkey.replace("|", " / "), "fathers": fathers}
+                                    for (_, mkey), fathers in res["dupes"]],
+        "age_flags": res["age_flags"],
+        "other_deaths": [dict(e, why=why) for e, why in res["other_deaths"]],
+        "marriages": [{"year": r.year, "date": r.date, "church": r.church, "no": r.number,
+                       "record": r.summary(), "image": r.image_label} for r in res["marriages"]],
+    }
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -318,8 +343,14 @@ def main(argv=None):
     ap.add_argument("--mode", choices=["exact", "prefix", "fuzzy"], default="exact")
     ap.add_argument("--threshold", type=float, default=0.85)
     ap.add_argument("--min-children", type=int, default=1)
+    ap.add_argument("--format", choices=["md", "json"], default="md")
     args = ap.parse_args(argv)
-    render_md(build(args), sys.stdout)
+    res = build(args)
+    if args.format == "json":
+        json.dump(to_json(res), sys.stdout, ensure_ascii=False, indent=1, default=str)
+        sys.stdout.write("\n")
+    else:
+        render_md(res, sys.stdout)
 
 
 if __name__ == "__main__":
