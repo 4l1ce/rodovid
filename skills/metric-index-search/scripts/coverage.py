@@ -41,13 +41,15 @@ def main(argv=None):
 
     counts = defaultdict(lambda: defaultdict(int))
     unknown = defaultdict(int)
+    labels = {}
     for rec in iter_records(args.paths, set(args.kind) if args.kind else None):
         if rec.kind == "other":
             continue
         church = rec.church or "?"
         if args.church and args.church.lower() not in church.lower():
             continue
-        key = (rec.year, KIND_UA[rec.kind], church)
+        key = (rec.year, KIND_UA[rec.kind], rec.church_key)
+        labels.setdefault(rec.church_key, church)
         m = month_of(rec)
         if m:
             counts[key][m] += 1
@@ -65,7 +67,7 @@ def main(argv=None):
         miss = ", ".join(missing) if missing else "—"
         if args.kind == ["marriage"] or key[1] == "шлюби":
             miss += " (у шлюбах пропуски в піст — норма)" if missing else ""
-        out.write(f"| {key[0]} | {key[1]} | {key[2]} | " + " | ".join(cells) +
+        out.write(f"| {key[0]} | {key[1]} | {labels[key[2]]} | " + " | ".join(cells) +
                   f" | {unknown.get(key, 0) or '·'} | {miss} |\n")
     out.write("\nЦерква без місяців народжень/смертей — найчастіше втрачені аркуші або "
               "непрочитані знімки, а не відсутність подій. Шлюби не вінчали у пости "

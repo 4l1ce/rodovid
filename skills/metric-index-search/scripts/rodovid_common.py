@@ -248,8 +248,26 @@ class Record:
         return default
 
     @property
-    def church(self):
-        return str(self.get("Церковь", "Город/Село"))
+    def place(self) -> str:
+        return str(self.get("Город/Село", "Место", "Місце")).strip()
+
+    @property
+    def church_name(self) -> str:
+        return str(self.get("Церковь", "Церква")).strip()
+
+    @property
+    def church_key(self) -> tuple:
+        """Grouping key: churches of the same name in different places are
+        different books (Троицкая in Борзна ≠ Троицкая in Оленовка)."""
+        return (norm(self.place), norm(self.church_name))
+
+    @property
+    def church(self) -> str:
+        """«place — church» for reports; one of them alone when the other is empty."""
+        place, church = self.place, self.church_name
+        if place and church:
+            return f"{place} — {church}"
+        return place or church
 
     @property
     def date(self):
