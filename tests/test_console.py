@@ -11,8 +11,8 @@ import pytest
 
 from conftest import SCRIPTS, borzna_1890
 
-ALL = ["search_index.py", "families.py", "coverage.py", "check_transcription.py",
-       "ledger.py", "index_writer.py"]
+ALL = ["search_index.py", "families.py", "coverage.py", "check_transcription.py", "households.py",
+       "ledger.py", "index_writer.py", "compare_readings.py", "readlog.py", "sourcemap.py"]
 
 
 @pytest.mark.parametrize("script", ALL)
