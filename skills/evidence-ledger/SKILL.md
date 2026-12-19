@@ -77,20 +77,28 @@ reading, however clear the scan looks.
 ```
 python3 ledger.py init  <case>-докази.xlsx
 python3 ledger.py add   <file> --from claims.json        # list of claims
-python3 ledger.py set   <file> --id E007 --level confirmed --checked-by "evidence-verifier"
+python3 ledger.py set   <file> --id E007 --level confirmed --checked-by "evidence-verifier" \
+                        --read-model <first reader's model> --checked-model <verifier's model>
 python3 ledger.py summary <file>                           # what still waits for the verifier
 python3 ledger.py export-md <file>                         # table for the case note
 ```
 
 Claim fields: person, claim, event, date, place, source (archive +
 ф.-оп.-спр. + book), image, link, transcript (verbatim), level,
-reasoning, read_by, checked_by, tree.
+reasoning, read_by, read_model, checked_by, checked_model, checked_kind
+(агент / людина / друковане видання), tree. `read_model` and
+`checked_model` are the models you passed when starting the readers — not
+what an agent says about itself.
 
 The script enforces the gate and refuses the whole batch when any claim
 breaks it:
-- `confirmed` needs a scan (image, or a FamilySearch `3:1:` link — a `1:1:`
-  index link is not a scan), `read_by`, and `checked_by` different from
-  `read_by`;
+- `confirmed` needs a scan (an image number, or a FamilySearch `3:1:`
+  link — a `1:1:` index link is not a scan, and with it `image` must be a
+  real image number, not «індекс»), `read_by`, and `checked_by` different
+  from `read_by`;
+- a check by an agent needs `read_model` and `checked_model`, and they must
+  be different models; a check by the person or a printed edition
+  (`checked_kind`) needs no model;
 - unknown level names are rejected;
 - every non-confirmed claim needs a source.
 
