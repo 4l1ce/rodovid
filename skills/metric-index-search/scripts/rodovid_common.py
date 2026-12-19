@@ -209,13 +209,56 @@ def _known(cands):
             return NAME_CANON[norm(c)]
     return None
 
+# patronymic endings, longest first; "a" = from a name in -а/-я
+# (Ильич, Кузьминична, Никитин ← Илья, Кузьма, Никита)
+_PATR_ENDINGS = [
+    ("инична", "a"), ("овича", ""), ("евича", ""), ("ович", ""), ("евич", ""),
+    ("овной", ""), ("евной", ""), ("овна", ""), ("евна", ""), ("ична", "a"),
+    ("овой", ""), ("евой", ""), ("овою", ""), ("евою", ""), ("ову", ""), ("еву", ""),
+    ("ова", ""), ("ева", ""), ("ого", ""), ("ому", ""), ("иной", "a"), ("ину", "a"),
+    ("ина", "a"), ("ича", "a"), ("ов", ""), ("ев", ""), ("ин", "a"), ("ич", "a"),
+]
+_VOWELS = "аеиоуюяй"
+
+
 def canon_patronymic(patr: str) -> str:
-    """'Феодорова' / 'Федоров' / 'Федорович' -> canonical father's name 'феодор'."""
+    """'Феодорова' / 'Федоров' / 'Федорович' -> canonical father's name 'феодор'.
+    Handles the inserted «л» after a labial (Яковлев, Иевлев), a fleeting
+    vowel (Павлов, Львов) and the short forms -ич / -инична / -ин
+    (Ильич, Кузьминична, Никитин)."""
     n = norm(patr)
-    root = re.sub(r"(овича|евича|ович|евич|овна|евна|ична|инична|ова|ева|ов|ев|ина|ин|ого|ому)$", "", n)
-    found = _known([root, root + "ий", root + "ей", root + "ай", root + "й", root + "а", root + "о",
-                    root + "ия", root + "ь"])
-    return found or root
+    root, kind = n, ""
+    for ending, k in _PATR_ENDINGS:
+        if n.endswith(ending) and len(n) - len(ending) >= 2:
+            root, kind = n[: len(n) - len(ending)], k
+            break
+    roots = [root]
+    epenthetic = len(root) >= 3 and root[-1] == "л" and root[-2] in "вбпмф"
+    if epenthetic:
+        roots.insert(0, root[:-1])
+    fleeting = None
+    if len(root) >= 2 and root[-1] in "лрвн" and root[-2] not in _VOWELS:
+        fleeting = root[:-1] + "е" + root[-1]
+        roots.append(fleeting)
+    cands = []
+    for r in roots:
+        if kind == "a":
+            cands += [r + "а", r + "я", r + "ия"]
+        cands += [r, r + "ий", r + "ей", r + "ай", r + "й", r + "а", r + "о", r + "ия", r + "ь"]
+    found = _known(cands)
+    if found:
+        return found
+    # not in given_names.json: best guess at the nominative
+    if kind == "a":
+        return root + "а"
+    if epenthetic:
+        return root[:-1]
+    if root[-1:] in "аеиоуюя":
+        return root + "й"
+    if fleeting and not any(c in _VOWELS for c in root):
+        return fleeting
+    return root
+
 
 # case endings of given names -> endings of the nominative they may come from
 _GIVEN_CASES = [
