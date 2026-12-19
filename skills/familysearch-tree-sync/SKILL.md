@@ -105,7 +105,8 @@ Useful paths (details in `source-map-ua/references/familysearch-techniques.md`):
    click its link: it must show the record (right image, right entry).
    Check that dates and the reason text were saved.
 2. Report person IDs created or changed, sources attached, and update the
-   ledger's "У дереві" column. If something failed midway, list exactly
+   ledger's "У дереві" column (`ledger.py update <file> --id E007 --tree
+   "так, <person ID>"`; for a hypothesis write the mark too: «так, гіпотеза»). If something failed midway, list exactly
    what was saved and what was not.
 
 ## Auditing existing sources

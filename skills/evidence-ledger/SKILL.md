@@ -79,6 +79,7 @@ python3 ledger.py init  <case>-докази.xlsx
 python3 ledger.py add   <file> --from claims.json        # list of claims
 python3 ledger.py set   <file> --id E007 --level confirmed --checked-by "evidence-verifier" \
                         --read-model <first reader's model> --checked-model <verifier's model>
+python3 ledger.py update <file> --id E007 --tree "так, <person ID>"   # any field: --link, --image, …
 python3 ledger.py summary <file>                           # what still waits for the verifier
 python3 ledger.py export-md <file>                         # table for the case note
 ```
@@ -101,6 +102,10 @@ breaks it:
   (`checked_kind`) needs no model;
 - unknown level names are rejected;
 - every non-confirmed claim needs a source.
+
+Use `update` whenever a row changes: the scan was opened (`--link`,
+`--image`), the claim went into the tree (`--tree`), the reasoning grew.
+The row goes through the gate again; never edit levels by hand in Excel.
 
 `summary` lists claims waiting for the verifier, hypotheses already in the
 tree, and probable claims with no link. Put the `export-md` table into the

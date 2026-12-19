@@ -6,6 +6,7 @@
   ledger.py add     ledger.xlsx --json '{"person": "...", "claim": "...", ...}'
   ledger.py set     ledger.xlsx --id E012 --level confirmed --checked-by "evidence-verifier" \
                     --checked-model <model> [--read-model <model>] [--checked-kind агент]
+  ledger.py update  ledger.xlsx --id E012 --tree "так, LXXX-123" [--link …] [--any-field …]
   ledger.py summary ledger.xlsx
   ledger.py export-md ledger.xlsx > table.md              # for the case note
 
@@ -358,6 +359,38 @@ def set_level(path, cid, level, checked_by, extra=None):
     print(f"{cid} → {LEVELS[level][0]}")
 
 
+# fields the gate looks at: changing one of them re-checks the row strictly
+GATE_FIELDS = {"level", "image", "link", "read_by", "read_model", "checked_by", "checked_model",
+               "checked_kind", "source"}
+
+
+def update(path, cid, changes: dict):
+    """Change any fields of one row; the row must pass the gate again."""
+    changes = {k: v for k, v in changes.items() if v is not None}
+    if not changes:
+        raise GateError("Нічого змінювати: вкажіть хоча б одне поле (--tree, --link, …)")
+    wb, ws, cmap = _open(path)
+    row = _find_row(ws, cmap, cid)
+    old = _row_dict(ws, row, cmap)
+    c = dict(old)
+    c["level"] = _level_key(old.get("level"))
+    for k, v in changes.items():
+        c[k] = canon_level(v) if k == "level" else v
+    if "checked_by" in changes and str(changes["checked_by"]) != str(old.get("checked_by") or ""):
+        c["checked_on"] = dt.date.today().isoformat() if changes["checked_by"] else None
+    try:
+        gate(c)
+    except GateError as e:
+        if GATE_FIELDS & set(changes):
+            raise GateError(f"{cid} не змінено: {e}")
+        print(f"⚠ {cid}: рядок не проходить гейт і до цієї зміни — {e}. Виправте його "
+              f"(update) або понизьте рівень; `ledger.py check` покаже всі такі рядки.")
+    _write_row(ws, row, c, cmap)
+    _paint(ws, row, c["level"], cmap)
+    wb.save(path)
+    print(f"{cid} оновлено: {', '.join(sorted(changes))}")
+
+
 def _rows(path):
     wb = load_workbook(path, read_only=True)
     if SHEET not in wb.sheetnames:
@@ -433,6 +466,11 @@ def main(argv=None):
     p = sub.add_parser("set"); p.add_argument("file"); p.add_argument("--id", required=True)
     p.add_argument("--level", required=True); p.add_argument("--checked-by")
     p.add_argument("--checked-model"); p.add_argument("--checked-kind"); p.add_argument("--read-model")
+    p = sub.add_parser("update", help="change any fields of one row; the gate runs again")
+    p.add_argument("file"); p.add_argument("--id", required=True)
+    for key in KEYS:
+        if key not in ("id", "checked_on"):
+            p.add_argument("--" + key.replace("_", "-"), dest="u_" + key, metavar="TEXT")
     p = sub.add_parser("summary"); p.add_argument("file")
     p = sub.add_parser("export-md"); p.add_argument("file")
     a = ap.parse_args(argv)
@@ -451,6 +489,8 @@ def main(argv=None):
         set_level(a.file, a.id, a.level, a.checked_by,
                   {"checked_model": a.checked_model, "checked_kind": a.checked_kind,
                    "read_model": a.read_model})
+    elif a.cmd == "update":
+        update(a.file, a.id, {k[2:]: v for k, v in vars(a).items() if k.startswith("u_")})
     elif a.cmd == "summary":
         summary(a.file)
     else:
