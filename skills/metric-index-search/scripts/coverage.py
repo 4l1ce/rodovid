@@ -13,7 +13,7 @@ import argparse
 import sys
 from collections import defaultdict
 
-from rodovid_common import iter_records, month_number
+from rodovid_common import iter_records, month_number, parse_kinds
 
 
 KIND_UA = {"birth": "народження", "marriage": "шлюби", "death": "смерті"}
@@ -33,14 +33,16 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("paths", nargs="+")
-    ap.add_argument("--kind", action="append", choices=["birth", "marriage", "death"])
+    ap.add_argument("--kind", action="append",
+                    help="народження / шлюби / смерті (рождения / браки / смерти, birth / marriage / death)")
     ap.add_argument("--church")
     args = ap.parse_args(argv)
 
     counts = defaultdict(lambda: defaultdict(int))
     unknown = defaultdict(int)
     labels = {}
-    for rec in iter_records(args.paths, set(args.kind) if args.kind else None):
+    kinds = parse_kinds(args.kind)
+    for rec in iter_records(args.paths, kinds):
         if rec.kind == "other":
             continue
         church = rec.church or "?"
@@ -63,7 +65,7 @@ def main(argv=None):
         cells = [str(row.get(i, "·")) for i in range(1, 13)]
         missing = [str(i) for i in range(1, 13) if i not in row]
         miss = ", ".join(missing) if missing else "—"
-        if args.kind == ["marriage"] or key[1] == "шлюби":
+        if key[1] == "шлюби":
             miss += " (у шлюбах пропуски в піст — норма)" if missing else ""
         out.write(f"| {key[0]} | {key[1]} | {labels[key[2]]} | " + " | ".join(cells) +
                   f" | {unknown.get(key, 0) or '·'} | {miss} |\n")

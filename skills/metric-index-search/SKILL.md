@@ -62,6 +62,10 @@ Locate the scripts first (plugin paths differ by host):
 `find / -name search_index.py -path "*metric-index-search*" 2>/dev/null | head -1`
 Run them with `python3 <script>` (they import `rodovid_common.py` from the
 same folder), passing the folder or files as arguments. Requires openpyxl.
+`--kind` takes народження / шлюби / смерті (also рождения / браки / смерти
+or birth / marriage / death). A wrong path, an old `.xls` file or a missing
+openpyxl gives one line saying what to fix (exit code 2): fix that, do not
+read the workbook some other way.
 
 ## Scripts
 

@@ -20,20 +20,19 @@ import csv
 import json
 import sys
 
-from rodovid_common import (iter_records, match_surname, person_matches, role_cells,
-                            split_persons)
+from rodovid_common import (fail, iter_records, match_surname, parse_kinds, person_matches,
+                            role_cells, split_persons)
 
-
-KIND_ALIASES = {"birth": "birth", "births": "birth", "народження": "birth",
-                "marriage": "marriage", "шлюби": "marriage", "шлюб": "marriage",
-                "death": "death", "смерті": "death", "смерть": "death"}
 
 
 def parse_years(spec: str | None):
     if not spec:
         return None
     a, _, b = spec.partition("-")
-    return int(a), int(b or a)
+    try:
+        return int(a), int(b or a)
+    except ValueError:
+        fail(f"--years «{spec}»: потрібен рік або діапазон, напр. 1885 чи 1885-1890.")
 
 
 def main(argv=None):
@@ -50,7 +49,8 @@ def main(argv=None):
     ap.add_argument("--role", action="append",
                     help="limit to role(s): дитина, батько, мати, хрещені, наречений, наречена, "
                          "поручителі нареченого, поручителі нареченої, померлий, примітка")
-    ap.add_argument("--kind", action="append", help="birth / marriage / death")
+    ap.add_argument("--kind", action="append",
+                    help="народження / шлюби / смерті (рождения / браки / смерти, birth / marriage / death)")
     ap.add_argument("--years", help="e.g. 1885-1890")
     ap.add_argument("--church", help="substring of church name")
     ap.add_argument("--mode", choices=["exact", "prefix", "fuzzy"], default="fuzzy")
@@ -61,7 +61,7 @@ def main(argv=None):
     ap.add_argument("--format", choices=["md", "csv", "json"], default="md")
     args = ap.parse_args(argv)
 
-    kinds = {KIND_ALIASES[k.lower()] for k in args.kind} if args.kind else None
+    kinds = parse_kinds(args.kind)
     years = parse_years(args.years)
     roles = {r.lower() for r in args.role} if args.role else None
 

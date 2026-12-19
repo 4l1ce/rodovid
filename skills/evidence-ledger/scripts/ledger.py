@@ -73,8 +73,46 @@ def setup_console():
 
 setup_console()
 
-from openpyxl import Workbook, load_workbook
-from openpyxl.styles import Alignment, Font, PatternFill
+def fail(message: str, code: int = 2):
+    """A user error: one line in Ukrainian, no traceback, exit code 2."""
+    print(" ".join(str(message).split()), file=sys.stderr)
+    raise SystemExit(code)
+
+
+try:
+    from openpyxl import Workbook, load_workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+except ImportError:
+    fail("Потрібен пакет openpyxl: встановіть його командою «pip install openpyxl» "
+         "(або «python3 -m pip install openpyxl») і запустіть скрипт ще раз.")
+
+
+def read_json_arg(text=None, path=None):
+    """JSON from --json text, a --from file or stdin, with a clear error."""
+    try:
+        if path:
+            with open(path, encoding="utf-8") as fh:
+                return json.load(fh)
+        if text is not None:
+            return json.loads(text)
+        return json.load(sys.stdin)
+    except FileNotFoundError:
+        fail(f"Не знайдено файл {path}.")
+    except json.JSONDecodeError as e:
+        fail(f"Не вдалося прочитати JSON ({'файл ' + path if path else 'текст'}): {e.msg}, "
+             f"рядок {e.lineno}, позиція {e.colno}.")
+    except OSError as e:
+        fail(f"Не вдалося прочитати {path}: {e.strerror}.")
+
+
+def require_file(path):
+    if not os.path.exists(path):
+        fail(f"Не знайдено: {path} — перевірте шлях до файлу.")
+    if os.path.isdir(path):
+        fail(f"{path} — це тека, а потрібен файл .xlsx.")
+    if str(path).lower().endswith(".xls"):
+        fail(f"{path}: формат .xls (старий Excel) не читається — збережіть файл як .xlsx.")
+
 
 COLUMNS = [
     ("id", "ID", 7), ("person", "Особа", 26), ("claim", "Твердження", 44),
@@ -292,11 +330,18 @@ def _ensure_columns(ws) -> dict:
 def _open(path):
     if not os.path.exists(path):
         init(path)
-    wb = load_workbook(path)
+    wb = _load(path)
     if SHEET not in wb.sheetnames:
-        raise GateError(f"У файлі {path} немає аркуша «{SHEET}» — це не реєстр доказів")
+        fail(f"У файлі {path} немає аркуша «{SHEET}» — це не реєстр доказів.")
     ws = wb[SHEET]
     return wb, ws, _ensure_columns(ws)
+
+
+def _load(path, **kw):
+    try:
+        return load_workbook(path, **kw)
+    except Exception as e:
+        fail(f"Не вдалося відкрити {path} як книгу Excel (.xlsx): {type(e).__name__}.")
 
 
 def _norm_claim(obj):
@@ -463,9 +508,9 @@ def update(path, cid, changes: dict):
 
 
 def _rows(path):
-    wb = load_workbook(path, read_only=True)
+    wb = _load(path, read_only=True)
     if SHEET not in wb.sheetnames:
-        raise GateError(f"У файлі {path} немає аркуша «{SHEET}» — це не реєстр доказів")
+        fail(f"У файлі {path} немає аркуша «{SHEET}» — це не реєстр доказів.")
     ws = wb[SHEET]
     rows = list(ws.iter_rows(values_only=True))
     wb.close()
@@ -547,16 +592,14 @@ def main(argv=None):
     p = sub.add_parser("summary"); p.add_argument("file")
     p = sub.add_parser("export-md"); p.add_argument("file")
     a = ap.parse_args(argv)
+    if a.cmd not in ("init", "add"):
+        require_file(a.file)
+    elif os.path.exists(a.file):
+        require_file(a.file)
     if a.cmd == "init":
         init(a.file); print(f"Створено {a.file}")
     elif a.cmd == "add":
-        if a.src:
-            with open(a.src, encoding="utf-8") as fh:
-                data = json.load(fh)
-        elif a.json:
-            data = json.loads(a.json)
-        else:
-            data = json.load(sys.stdin)
+        data = read_json_arg(a.json, a.src)
         add(a.file, data if isinstance(data, list) else [data], a.allow_duplicates)
     elif a.cmd == "set":
         set_level(a.file, a.id, a.level, a.checked_by,

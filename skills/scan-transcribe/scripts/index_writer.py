@@ -41,8 +41,46 @@ def setup_console():
 
 setup_console()
 
-from openpyxl import Workbook, load_workbook
-from openpyxl.styles import Alignment, Font, PatternFill
+def fail(message: str, code: int = 2):
+    """A user error: one line in Ukrainian, no traceback, exit code 2."""
+    print(" ".join(str(message).split()), file=sys.stderr)
+    raise SystemExit(code)
+
+
+try:
+    from openpyxl import Workbook, load_workbook
+    from openpyxl.styles import Alignment, Font, PatternFill
+except ImportError:
+    fail("Потрібен пакет openpyxl: встановіть його командою «pip install openpyxl» "
+         "(або «python3 -m pip install openpyxl») і запустіть скрипт ще раз.")
+
+
+def read_json_arg(text=None, path=None):
+    """JSON from --json text, a --from file or stdin, with a clear error."""
+    try:
+        if path:
+            with open(path, encoding="utf-8") as fh:
+                return json.load(fh)
+        if text is not None:
+            return json.loads(text)
+        return json.load(sys.stdin)
+    except FileNotFoundError:
+        fail(f"Не знайдено файл {path}.")
+    except json.JSONDecodeError as e:
+        fail(f"Не вдалося прочитати JSON ({'файл ' + path if path else 'текст'}): {e.msg}, "
+             f"рядок {e.lineno}, позиція {e.colno}.")
+    except OSError as e:
+        fail(f"Не вдалося прочитати {path}: {e.strerror}.")
+
+
+def require_file(path):
+    if not os.path.exists(path):
+        fail(f"Не знайдено: {path} — перевірте шлях до файлу.")
+    if os.path.isdir(path):
+        fail(f"{path} — це тека, а потрібен файл .xlsx.")
+    if str(path).lower().endswith(".xls"):
+        fail(f"{path}: формат .xls (старий Excel) не читається — збережіть файл як .xlsx.")
+
 
 SCHEMA = {
     "birth": ("Рождения", ["Город/Село", "Церковь", "№ (м)", "№ (ж)", "Дата рождения", "Месяц",
@@ -177,10 +215,11 @@ def _mark_uncertain(ws, row, header):
 def _open(path):
     if not os.path.exists(path):
         init(path)
+    require_file(path)
     try:
         return load_workbook(path)
     except Exception as e:  # not an xlsx, damaged file
-        raise WriterError(f"Не вдалося відкрити {path} як xlsx: {e}")
+        fail(f"Не вдалося відкрити {path} як книгу Excel (.xlsx): {type(e).__name__}.")
 
 
 def add(path, kind, rows, allow_duplicates=False):
@@ -256,8 +295,7 @@ def update(path, kind, changes, **where):
         problems.append("«Файл» не можна стерти: кожен запис посилається на знімок")
     if problems:
         raise WriterError("Нічого не змінено:\n- " + "\n- ".join(problems))
-    if not os.path.exists(path):
-        raise WriterError(f"Файл не знайдено: {path}")
+    require_file(path)
     wb = _open(path)
     if title not in wb.sheetnames:
         raise WriterError(f"У {path} немає аркуша «{title}»")
@@ -279,12 +317,7 @@ def update(path, kind, changes, **where):
 
 
 def _load_json(a):
-    if getattr(a, "src", None):
-        with open(a.src, encoding="utf-8") as fh:
-            return json.load(fh)
-    if getattr(a, "json", None):
-        return json.loads(a.json)
-    return json.load(sys.stdin)
+    return read_json_arg(getattr(a, "json", None), getattr(a, "src", None))
 
 
 def main(argv=None):

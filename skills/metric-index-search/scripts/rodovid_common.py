@@ -31,7 +31,19 @@ def setup_console():
 
 setup_console()
 
-import openpyxl
+
+def fail(message: str, code: int = 2):
+    """A user error: one line in Ukrainian, no traceback, exit code 2."""
+    print(" ".join(str(message).split()), file=sys.stderr)
+    raise SystemExit(code)
+
+
+try:
+    import openpyxl
+    from openpyxl.utils.exceptions import InvalidFileException
+except ImportError:
+    fail("Потрібен пакет openpyxl: встановіть його командою «pip install openpyxl» "
+         "(або «python3 -m pip install openpyxl») і запустіть скрипт ще раз.")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -639,18 +651,78 @@ def year_of(path: str) -> str:
     m = YEAR_RE.findall(os.path.basename(path))
     return m[-1] if m else "?"
 
-def expand_paths(paths: list[str]) -> list[str]:
+# book kinds as the person may write them (English, Russian, Ukrainian)
+KIND_NAMES = {
+    "birth": "birth", "births": "birth", "рождения": "birth", "рождение": "birth",
+    "крещение": "birth", "народження": "birth", "хрещення": "birth",
+    "marriage": "marriage", "marriages": "marriage", "браки": "marriage", "брак": "marriage",
+    "бракосочетания": "marriage", "шлюби": "marriage", "шлюб": "marriage", "вінчання": "marriage",
+    "death": "death", "deaths": "death", "смерти": "death", "смерть": "death", "смерті": "death",
+    "умершие": "death", "погребение": "death", "поховання": "death",
+}
+
+
+def parse_kinds(values):
+    """--kind values -> {'birth', 'marriage', 'death'}; None for all kinds."""
+    if not values:
+        return None
+    out = set()
+    for v in values:
+        for part in str(v).split(","):
+            key = part.strip().lower()
+            if not key:
+                continue
+            if key not in KIND_NAMES:
+                fail(f"Невідомий тип книги «{part.strip()}». Можна: народження / шлюби / смерті "
+                     "(або рождения / браки / смерти, birth / marriage / death).")
+            out.add(KIND_NAMES[key])
+    return out or None
+
+
+def expand_paths(paths: list[str], require=True) -> list[str]:
+    """Workbooks named by the arguments: files, globs or folders (searched
+    recursively for .xlsx/.xlsm). A missing path, an old .xls file or a
+    folder without workbooks is a user error."""
     out = []
     for p in paths:
         if os.path.isdir(p):
-            out += sorted(glob.glob(os.path.join(p, "**", "*.xls*"), recursive=True))
-        else:
-            out += sorted(glob.glob(p)) or [p]
-    return [p for p in out if not os.path.basename(p).startswith("~$")]
+            found = sorted(glob.glob(os.path.join(p, "**", "*.xls*"), recursive=True))
+            for f in found:
+                if f.lower().endswith(".xls"):
+                    print(f"Пропущено {f}: формат .xls (старий Excel) не читається — "
+                          "збережіть файл як .xlsx.", file=sys.stderr)
+            out += [f for f in found if f.lower().endswith((".xlsx", ".xlsm"))]
+            continue
+        matched = sorted(glob.glob(p)) if any(ch in p for ch in "*?[") else ([p] if os.path.exists(p) else [])
+        if not matched:
+            fail(f"Не знайдено: {p} — перевірте шлях до файлу або теки.")
+        for f in matched:
+            if f.lower().endswith(".xls"):
+                fail(f"{f}: формат .xls (старий Excel) не читається — відкрийте файл в Excel "
+                     "чи LibreOffice і збережіть як .xlsx.")
+            if os.path.isdir(f):
+                out += expand_paths([f], require=False)
+            else:
+                out.append(f)
+    out = [p for p in out if not os.path.basename(p).startswith("~$")]
+    if require and not out:
+        fail(f"У {', '.join(paths)} немає жодного файлу .xlsx — нема в чому шукати.")
+    return out
+
+
+def open_workbook(path):
+    try:
+        return openpyxl.load_workbook(path, read_only=True, data_only=True)
+    except (InvalidFileException, OSError, KeyError, ValueError) as e:
+        fail(f"Не вдалося відкрити {path} як книгу Excel (.xlsx): {type(e).__name__}. "
+             "Перевірте, що це справжній .xlsx, а не перейменований інший файл.")
+    except Exception as e:  # zipfile.BadZipFile and the like
+        fail(f"Не вдалося відкрити {path} як книгу Excel (.xlsx): {type(e).__name__}.")
+
 
 def iter_records(paths: list[str], kinds: set[str] | None = None):
     for path in expand_paths(paths):
-        wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+        wb = open_workbook(path)
         for ws in wb.worksheets:
             kind = SHEET_KIND.get(ws.title.strip().lower(), "other")
             if kinds and kind not in kinds:
@@ -673,6 +745,7 @@ def iter_records(paths: list[str], kinds: set[str] | None = None):
                 yield Record(os.path.basename(path), year, ws.title,
                              kind, i, data, file_year=fy)
         wb.close()
+
 
 def role_cells(rec: Record):
     cols = ROLE_COLUMNS.get(rec.kind)
