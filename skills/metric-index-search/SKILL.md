@@ -11,9 +11,10 @@ metadata:
 ## Which model
 
 Index workbooks are typed text: the scripts do the search, and a sub-agent
-that only runs them and lists rows may be started on Sonnet. Use Fable and
-Opus only when a row has to be checked against the handwritten scan (see
-the `scan-transcribe` skill, «Which model reads»).
+that only runs them and lists rows may be started on the model that
+`scan-transcribe/references/model-choice.md` names for typed text. The
+handwriting readers are needed only when a row has to be checked against
+the handwritten scan (see the `scan-transcribe` skill, «Which model reads»).
 
 <!-- common-rules:start — generated from tools/common-rules.md by tools/sync_common.py; edit the source, not this copy -->
 ## Common rules (all rodovid-agent skills)

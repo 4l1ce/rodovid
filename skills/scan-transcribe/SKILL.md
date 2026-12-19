@@ -60,41 +60,45 @@ and `references/schema.md` when writing an index workbook.
 
 ## Which model reads
 
-Handwriting accuracy differs sharply between models (test and table:
-`references/model-choice.md`). Apply this to every reading of a
-handwritten scan, by you or by a sub-agent:
+Handwriting accuracy differs sharply between models. Which model has which
+role is kept in one place, `references/model-choice.md` (the test, the
+table and the current assignment); this section uses the roles only.
+Apply it to every reading of a handwritten scan, by you or by a sub-agent:
 
-- **First reading: Fable.** Start `scan-reader` with `model: "fable"`. If
-  this conversation runs on another model, say so to the person before
-  reading and still start the readers on Fable.
-- **Blind second reading: Opus.** For every entry a conclusion depends on,
+- **First reading: the first-reader model.** Start `scan-reader` with the
+  `model` that model-choice.md gives for the first reader. If this
+  conversation runs on another model, say so to the person before reading
+  and still start the readers on the first-reader model.
+- **Blind second reading: the second-reader model** — always a different
+  model from the first reading. For every entry a conclusion depends on,
   and for whole pages when the person asks for a full transcription, start
-  a second reader with `model: "opus"` on the same images, without the
-  first reading. A second reading by the same model as the first does not
-  count as independent.
-- **When Fable is not available** (usage limit reached mid-run, or not on
-  the plan): tell the person at once, before continuing, and let them
-  choose — wait for Fable, or go on with Opus. If they choose Opus, say
-  which blocks Opus read in the report («Перше читання: Opus (Fable
-  недоступна)»); a blind second reading of those blocks by Opus is «не
-  незалежне», so every field a conclusion rests on stays at most
-  «ймовірно» and goes to «Що лишилося» for a Fable or human reading later.
-  An independent reading by a person or a printed edition counts in place
-  of Fable.
-- **Never Sonnet or Haiku for handwriting.**
+  a second reader with that `model` on the same images, without the first
+  reading. A second reading by the same model as the first does not count
+  as independent.
+- **When the first-reader model is not available** (usage limit reached
+  mid-run, or not on the plan): tell the person at once, before
+  continuing, and let them choose — wait for it, or go on with the
+  second-reader model. If they choose to go on, name the model that read
+  each block in the report («Перше читання: <модель> (<перший читач>
+  недоступний)»); a blind second reading of those blocks by the same model
+  is «не незалежне», so every field a conclusion rests on stays at most
+  «ймовірно» and goes to «Що лишилося» for a reading by another model or a
+  person later. An independent reading by a person or a printed edition
+  counts in place of a second model.
+- **Never a model that model-choice.md lists as unfit for handwriting.**
 - **Text that is already typed needs no strong reader.** Searching and
   summarising xlsx indexes, online index records (FamilySearch `1:1:`),
-  printed books and catalog pages can run on Sonnet (`model: "sonnet"` for
-  the sub-agent); the index scripts need no model at all. Haiku only for
-  mechanical filtering of rows. Conclusions drawn from index rows
-  (who is whose father, which of two namesakes) stay with the main
-  conversation's model.
+  printed books and catalog pages can run on the model model-choice.md
+  names for typed text; the index scripts need no model at all. Conclusions
+  drawn from index rows (who is whose father, which of two namesakes) stay
+  with the main conversation's model.
 - **Compare field by field** (names, patronymics, surnames, ages, sums,
   land and hay figures). Where the two readings agree, record the reading
   as usual. Where they differ, do not pick one silently and do not go by
   the models' own confidence: show the person a short table «Розбіжності»
-  — field, Fable, Opus, zoomed crop or image reference — and mark the
-  field `(?)` until the person or a zoomed re-reading settles it.
+  — field, first reading, second reading, zoomed crop or image reference —
+  and mark the field `(?)` until the person or a zoomed re-reading settles
+  it.
 - **Say which model read.** Start every transcription report with two
   lines: «Перше читання: <модель>» and «Друге читання: <модель>» or
   «Друге читання: не робилось». Take the model from what you passed when
@@ -103,8 +107,8 @@ handwritten scan, by you or by a sub-agent:
   an entry a conclusion depends on, offer it as the next step.
 - **The main conversation is not switched.** Only sub-agents get another
   model. When you read a handwritten scan yourself and this conversation
-  is not on Fable, tell the person once and hand the reading to a
-  `scan-reader` started on Fable.
+  is not on the first-reader model, tell the person once and hand the
+  reading to a `scan-reader` started on that model.
 - A field both models read the same way is still one line of evidence from
   one source: the level rules above are unchanged.
 

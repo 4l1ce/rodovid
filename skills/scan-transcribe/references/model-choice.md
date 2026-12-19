@@ -1,5 +1,25 @@
 # Which model reads handwriting
 
+This is the only file of the plugin that names models. Skills and agents
+refer to the roles below; after a new model comes out, re-run the test at
+the end of this file and update the assignment here.
+
+## Current assignment
+
+| Role | Model | `model` to pass when starting the agent |
+|---|---|---|
+| First reader of handwriting (`scan-reader`) | Fable | `"fable"` |
+| Blind second reader (`scan-reader` second pass, `evidence-verifier`) | Opus | `"opus"` |
+| Typed text: xlsx indexes, online index records, printed books, catalogs | Sonnet | `"sonnet"` |
+| Mechanical filtering of rows only | Haiku | `"haiku"` |
+| Unfit for handwriting | Sonnet, Haiku | — |
+
+The first and the second reader must be different models. When the
+first-reader model is unavailable and the person chooses to go on with the
+second-reader model, a second reading by that same model is «не незалежне».
+
+## The test
+
 Blind test, 10 Nov 2026: one page of the Rumyantsev Description (ЦДІАК
 ф.57 оп.1 спр.4, зобр. 56, right page, двір 43; 18th-century скоропис),
 read independently by four Claude models from the same image tiles and

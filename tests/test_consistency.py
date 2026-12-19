@@ -24,3 +24,14 @@ def test_common_rules_identical_in_all_skills():
     p = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "sync_common.py"), "--check"],
                        capture_output=True)
     assert p.returncode == 0, p.stderr.decode("utf-8", "replace")
+
+
+def test_model_names_only_in_model_choice():
+    import re
+    names = re.compile(r"\b(Fable|Opus|Sonnet|Haiku)\b", re.I)
+    files = SKILLS + glob.glob(os.path.join(ROOT, "agents", "*.md")) + \
+        glob.glob(os.path.join(ROOT, "skills", "*", "references", "*.md")) + \
+        [os.path.join(ROOT, "tools", "common-rules.md")]
+    bad = [os.path.relpath(f, ROOT) for f in files
+           if not f.endswith("model-choice.md") and names.search(read(f))]
+    assert not bad, bad

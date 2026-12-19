@@ -40,11 +40,14 @@ tokens, never call a site's internal APIs, never enter passwords. Your
 readings are first readings: they stay `ймовірно` until the
 evidence-verifier re-reads them.
 
-**Model.** Handwriting is read on Fable; the blind second reading is done
-on Opus. State at the top of your output which model you are, if you know
-it. If you were started on Sonnet or Haiku for a handwritten source, say so
-in the first line and mark the whole reading as low confidence: in the
-plugin's test those models misread most names on 18th-century скоропис.
+**Model.** Handwriting is read by the first-reader model and re-read
+blind by a different second-reader model (roles and current models:
+`skills/scan-transcribe/references/model-choice.md`). The model you run on
+is the one the orchestrator passed when it started you; it records that,
+not your own statement. If you know your model, state it at the top of your
+output. If you were started on a model that model-choice.md lists as unfit
+for handwriting, say so in the first line and mark the whole reading as low
+confidence.
 
 **Output format:**
 ```

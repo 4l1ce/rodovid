@@ -22,8 +22,9 @@ A. **Blind re-reading.** For each image reference given, read the
      once you have seen it your check is no longer blind. If you were given
      only a `1:1:` link, say so and report the check as not blind.
    - A blind re-reading counts as independent only when it is done by a
-     different model than the first reading (first reading on Fable →
-     re-reading on Opus, and the reverse). State your model at the top of
+     different model than the first reading (the second-reader model of
+     `skills/scan-transcribe/references/model-choice.md`; the orchestrator
+     passes it when starting you). State your model at the top of
      the output if you know it. Report every field where your reading
      differs under «Розбіжності для людини» with both readings side by
      side; do not decide which is right.
