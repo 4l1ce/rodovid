@@ -50,6 +50,14 @@ def parse_age_years(age):
     return int(m.group(1))
 
 
+def age_text(age) -> str:
+    """'45' -> '45 р.'; '3 нед.' stays '3 нед.'; empty -> '? р.'."""
+    a = str(age if age is not None else "").strip()
+    if not a:
+        return "? р."
+    return f"{a} р." if re.fullmatch(r"\d+(?:[.,]\d+)?", a) else a
+
+
 def pkey(given, patr):
     return f"{canon_given(given)}|{canon_patronymic(patr) if patr else ''}"
 
@@ -262,17 +270,17 @@ def render_md(res, out):
         if f["deaths"]:
             out.write("\nСмерті дітей з тим самим батьком:\n")
             for dd in sorted(f["deaths"], key=lambda e: (e["year"], e["date"])):
-                out.write(f"- {dd['year']} {dd['date']}: {dd['name']}, {dd['age']} р. — «{dd['cell']}» "
+                out.write(f"- {dd['year']} {dd['date']}: {dd['name']}, {age_text(dd['age'])} — «{dd['cell']}» "
                           f"({dd['image']}){dd['note']}\n")
         if f["own_death"]:
             out.write("\nСмерть батька:\n")
             for dd in f["own_death"]:
-                out.write(f"- {dd['year']} {dd['date']}: {dd['age']} р. — «{dd['cell']}» "
+                out.write(f"- {dd['year']} {dd['date']}: {age_text(dd['age'])} — «{dd['cell']}» "
                           f"({dd['image']}){dd['note']}\n")
         if f["wife_deaths"]:
             out.write("\nСмерть дружини:\n")
             for dd in f["wife_deaths"]:
-                out.write(f"- {dd['year']} {dd['date']}: {dd['age']} р. — «{dd['cell']}» "
+                out.write(f"- {dd['year']} {dd['date']}: {age_text(dd['age'])} — «{dd['cell']}» "
                           f"({dd['image']}){dd['note']}\n")
         rec_gp = [(g, c) for g, c in f["godparents"].items() if c > 1]
         if rec_gp:

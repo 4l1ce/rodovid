@@ -43,3 +43,10 @@ def test_father_without_patronymic_joins_the_only_family(book1890):
     sect = section(p.out, "## Яков Антониев Третьяк")
     assert "Савва" in sect and "Афанасий" in sect, p.out
     assert "## Яков Третьяк" not in p.out
+
+
+def test_age_unit_not_doubled(book1890):
+    p = run("families.py", book1890, "--surname", "Шульга")
+    assert "3 нед. р." not in p.out and "3 нед." in p.out, p.out
+    p = run("families.py", book1890, "--surname", "Третьяк")
+    assert "45 р." in p.out, p.out
