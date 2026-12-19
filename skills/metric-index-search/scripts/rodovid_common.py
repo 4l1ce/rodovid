@@ -464,11 +464,14 @@ _RELATION = re.compile(r"\s+(сын|сина|дочь|дочерь|дочка|м
                        re.I)
 
 
+_CHILD_WORDS = {"сын", "сина", "дочь", "дочерь", "дочка", "младенец", "младенца", "дитя", "ребенок"}
+
+
 def split_persons(cell: str):
     """Split a cell into persons: «Иван Петров Бугай и девица Мария Иванова
-    Шульга» -> two texts. A relation word keeps the dependant with the head:
-    «Козака Петра Бугая жена Анна» -> [('Козака Петра Бугая', None),
-    ('Анна', 'Козака Петра Бугая')]. Returns (text, head_text_or_None)."""
+    Шульга» -> two persons. A relation word keeps the dependant with its head:
+    «Козака Петра Бугая жена Анна» -> ('Козака Петра Бугая', None, ''),
+    ('Анна', 'Козака Петра Бугая', 'жена'). Returns (text, head, relation)."""
     out = []
     for part in _PERSON_SPLIT.split(str(cell or "")):
         part = part.strip()
@@ -477,12 +480,42 @@ def split_persons(cell: str):
         pieces = _RELATION.split(part)
         head = pieces[0].strip()
         if head:
-            out.append((head, None))
-        for i in range(2, len(pieces), 2):
-            dep = pieces[i].strip()
+            out.append((head, None, ""))
+        for i in range(1, len(pieces) - 1, 2):
+            dep = pieces[i + 1].strip()
             if dep:
-                out.append((dep, head or None))
+                out.append((dep, head or None, pieces[i].lower()))
     return out
+
+
+def person_matches(text, head, relation, surnames, mode="exact", threshold=0.82,
+                   same_start=True, given=None, patronymic=None):
+    """Best surname Match if one person satisfies every condition, else None.
+    The surname may stand on the person or on their head (a child or wife
+    named after the father/husband); a child's patronymic is the head's
+    given name."""
+    best = None
+    for q in surnames:
+        for where in (text, head):
+            if not where:
+                continue
+            m = match_surname(where, q, mode, threshold, same_start)
+            if m and (best is None or m.score > best.score):
+                best = m
+    if not best:
+        return None
+    g, p, _ = person_parts(text)
+    if given and (not g or nominative_given(g) != canon_given(given)):
+        return None
+    if patronymic:
+        want = canon_patronymic(patronymic) if looks_like_patronymic(patronymic) else canon_given(patronymic)
+        have = canon_patronymic(p) if p else ""
+        if not have and head and relation in _CHILD_WORDS:
+            hg = person_parts(head)[0]
+            have = nominative_given(hg) if hg else ""
+        if have != want:
+            return None
+    return best
 
 
 # ---------------------------------------------------------------- workbooks

@@ -21,8 +21,8 @@ import json
 import signal
 import sys
 
-from rodovid_common import (has_given, has_patronymic, iter_records,
-                            match_surname, role_cells)
+from rodovid_common import (iter_records, match_surname, person_matches, role_cells,
+                            split_persons)
 
 signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 
@@ -44,8 +44,11 @@ def main(argv=None):
     ap.add_argument("paths", nargs="+", help="xlsx files, globs or folders")
     ap.add_argument("--surname", action="append", required=True,
                     help="surname to look for; repeat for spelling variants")
-    ap.add_argument("--given", help="given name in the same cell (variants folded: Иван=Іван=Иоанн)")
-    ap.add_argument("--patronymic", help="father's given name, e.g. Николай -> Николаев/Николаевна")
+    ap.add_argument("--given", help="given name of the same person who bears the surname "
+                    "(variants and cases folded: Иван=Іван=Иоанн, Якова=Яков); for a father "
+                    "also the child's name")
+    ap.add_argument("--patronymic", help="father's given name of that person, e.g. Николай -> "
+                    "Николаев/Николаевна; for a child, the father's name")
     ap.add_argument("--role", action="append",
                     help="limit to role(s): дитина, батько, мати, хрещені, наречений, наречена, "
                          "поручителі нареченого, поручителі нареченої, померлий, примітка")
@@ -75,24 +78,28 @@ def main(argv=None):
                 continue
             if args.no_notes and role == "примітка":
                 continue
-            best = None
-            for q in args.surname:
-                m = match_surname(cell, q, args.mode, args.threshold, not args.any_start)
-                if m and (best is None or m.score > best.score):
-                    best = m
-            if not best:
-                continue
-            # a child's own cell holds only the given name: check given/patronymic
-            # against the father's cell in that case
-            context = cell
+            same_start = not args.any_start
             if role == "дитина":
                 continue  # child cell has no surname; surname is on the father
-            if role == "батько" and rec.data.get("Имя"):
-                # --given may name the child: «Петр» born to «Спиридон ... Бугай»
-                context = f"{cell} {rec.data['Имя']}"
-            if args.given and not has_given(context, args.given):
-                continue
-            if args.patronymic and not has_patronymic(context, args.patronymic):
+            if args.given or args.patronymic:
+                # every condition must hold for one person of the cell
+                persons = split_persons(cell)
+                if role == "батько" and rec.data.get("Имя"):
+                    # --given may name the child: «Петр» born to «Спиридон ... Бугай»
+                    persons.append((str(rec.data["Имя"]), cell, "сын"))
+                best = None
+                for text, head, rel in persons:
+                    m = person_matches(text, head, rel, args.surname, args.mode, args.threshold,
+                                       same_start, args.given, args.patronymic)
+                    if m and (best is None or m.score > best.score):
+                        best = m
+            else:
+                best = None
+                for q in args.surname:
+                    m = match_surname(cell, q, args.mode, args.threshold, same_start)
+                    if m and (best is None or m.score > best.score):
+                        best = m
+            if not best:
                 continue
             hits.append({
                 "year": rec.year, "sheet": rec.sheet, "church": rec.church,
