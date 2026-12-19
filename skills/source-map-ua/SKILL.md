@@ -83,13 +83,27 @@ before reading scans, and update it as reading progresses.
    - **printed editions and forum transcriptions** of the same record
      («Printed editions and volunteer transcriptions»).
    Open the archive's own опис when a catalog title looks doubtful.
-4. Write the map as a table:
+4. Keep the map as data, one row per series, in an xlsx file written by
+   `${CLAUDE_SKILL_DIR}/scripts/sourcemap.py`:
 
-   | Record | Years | Archive ref (ф.-оп.-спр.) | Online (DGS / URL) | Covers our place? | Status |
-   |---|---|---|---|---|---|
+   ```
+   python3 "${CLAUDE_SKILL_DIR}/scripts/sourcemap.py" init   <case>-карта-джерел.xlsx
+   python3 "${CLAUDE_SKILL_DIR}/scripts/sourcemap.py" add    <file> --from series.json
+   python3 "${CLAUDE_SKILL_DIR}/scripts/sourcemap.py" update <file> --ref "679-1-10" --status "прочитано"
+   python3 "${CLAUDE_SKILL_DIR}/scripts/sourcemap.py" summary <file> --older-than 30
+   python3 "${CLAUDE_SKILL_DIR}/scripts/sourcemap.py" export-md <file>     # table for the case note
+   ```
 
-   Status values: `прочитано`, `переглянуто опис`, `частково (зн. a–b)`,
-   `не відкривали`, `онлайн немає → запит`, `не збереглося`.
+   Row keys: record, years, archive, ref, online, our_place, status,
+   fs_checked, duck_checked, archive_checked (dates of the three checks),
+   note. Status values: `прочитано`, `переглянуто опис`, `частково (зн.
+   a–b)`, `не відкривали`, `онлайн немає → запит`, `не збереглося` — the
+   script refuses any other. If that path does not exist (some hosts do
+   not fill in the placeholder), look for the script in plugin folders
+   only:
+   `find "$HOME/.claude/plugins" /mnt /sessions -maxdepth 8 -path "*/skills/source-map-ua/scripts/sourcemap.py" 2>/dev/null | head -1`.
+   `export-md` gives the table
+   | Record | Years | Archive ref (ф.-оп.-спр.) | Online (DGS / URL) | Covers our place? | Status | Checked |
 5. Mark explicit gaps ("1843–1874 metric books not preserved") — these
    stop wasted searching and feed the archive request
    (`archive-request` skill).
@@ -103,7 +117,9 @@ before reading scans, and update it as reading progresses.
 - **«Онлайн немає → запит» only after three checks:** FamilySearch catalog,
   Duck Inspector, and the oblast archive's own scans (e.g. the ДАЧО cloud
   folder «оцифровані ДАЧО»). Write which of the three were checked and
-  when. Before sending an archive request, re-run the check for every case
+  when: `sourcemap.py` accepts this status only with all three dates
+  (`fs_checked`, `duck_checked`, `archive_checked`), and `summary` lists
+  checks older than `--older-than` days. Before sending an archive request, re-run the check for every case
   in it — cases come online, and requests have carried cases that were
   already on FamilySearch.
 - Record DGS numbers and image ranges for anything read, so readers can

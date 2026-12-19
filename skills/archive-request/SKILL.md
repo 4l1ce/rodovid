@@ -64,13 +64,20 @@ from the source map and the ledger, not from scratch.
   today (check border changes); ЦДІАК for 18th-century Hetmanate records,
   ЦДІАЛ for Galicia. Address the request to that archive, not to ДАЧО by
   default.
-- Exact cases if known: ф.-оп.-спр., years, арк. (from the source map).
+- Exact cases if known: ф.-оп.-спр., years, арк. — take the list from the
+  source map, not from memory:
+  `python3 "${CLAUDE_PLUGIN_ROOT}/skills/source-map-ua/scripts/sourcemap.py" archive-request <case>-карта-джерел.xlsx --older-than 7`.
+  It lists every case with the status «онлайн немає → запит» and the dates
+  of its three checks, and exits with 1 when a check is older than the
+  limit.
 - Otherwise the question: person, estate, place (village, parish,
   povit, governorate as named then), years, record types wanted.
 - What is already known and checked (so the archive does not repeat it).
 - **Is each case really offline?** Just before the request is final, check
   every case in it again on FamilySearch, Duck Inspector and the archive's
-  own scans (`source-map-ua`). Drafts have carried cases that were already
+  own scans (`source-map-ua`), and record the new dates (`sourcemap.py
+  update <file> --ref … --fs-checked … --duck-checked … --archive-checked …`).
+  Drafts have carried cases that were already
   online (ЦДІАК 51-3-2422) or covered another place (ДАЧО 132-2-264, 152-1-154
   — not Borzna). For a case online only in part (e.g. a revision with the
   town's section cut off), ask where the rest is kept instead of ordering
