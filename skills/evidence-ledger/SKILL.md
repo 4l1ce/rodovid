@@ -100,7 +100,11 @@ breaks it:
 - a check by an agent needs `read_model` and `checked_model`, and they must
   be different models; a check by the person or a printed edition
   (`checked_kind`) needs no model;
-- unknown level names are rejected;
+- unknown level names and unknown claim fields are rejected (nothing is
+  added, so a typo cannot drop data);
+- the same person + claim + link as an existing row is refused: change the
+  row with `update` instead (`--allow-duplicates` only for a real second
+  record);
 - every non-confirmed claim needs a source.
 
 Use `update` whenever a row changes: the scan was opened (`--link`,

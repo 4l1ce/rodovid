@@ -21,6 +21,12 @@ Claim keys (Ukrainian or English accepted):
   printed edition), checked_model / модель перевірки, checked_kind / вид
   перевірки (агент / людина / друковане видання), tree / дерево
 
+Unknown keys are rejected (a typo such as "imgae" would otherwise drop the
+image silently); a claim with the same person + claim + link as an existing
+row is refused unless --allow-duplicates (change the row with `update`).
+IDs continue from the largest existing one. The check date is written only
+together with checked_by.
+
 Only four levels exist: confirmed, probable, hypothesis, not_found
 (підтверджено, ймовірно, гіпотеза, не знайдено). "доведено" is accepted as
 an alias of confirmed and goes through the same gate.
@@ -56,27 +62,29 @@ from openpyxl.styles import Alignment, Font, PatternFill
 
 COLUMNS = [
     ("id", "ID", 7), ("person", "Особа", 26), ("claim", "Твердження", 44),
-    ("event", "Подія", 12), ("date", "Дата", 12), ("place", "Місце / парафія", 20),
+    ("event", "Подія", 12), ("date", "Дата події", 12), ("place", "Місце / парафія", 20),
     ("source", "Джерело (архів, ф.-оп.-спр., книга)", 30), ("image", "Зображення / арк.", 14),
     ("link", "Посилання на скан", 30), ("transcript", "Транскрипція (дослівно)", 48),
     ("level", "Рівень", 14), ("reasoning", "Обґрунтування", 44),
     ("read_by", "Прочитав", 16), ("read_model", "Модель читання", 14),
     ("checked_by", "Перевірив (незалежно)", 18), ("checked_model", "Модель перевірки", 14),
     ("checked_kind", "Вид перевірки", 14),
-    ("checked_on", "Дата", 12), ("tree", "У дереві", 14),
+    ("checked_on", "Дата перевірки", 12), ("tree", "У дереві", 14),
 ]
 KEYS = [c[0] for c in COLUMNS]
 TITLE = {k: t for k, t, _ in COLUMNS}
 WIDTH = {k: w for k, _, w in COLUMNS}
 # header text -> key; files from 0.6.0 have two columns titled «Дата»:
 # the first is the event date, the second the date of the check
-TITLE_TO_KEY = {t: k for k, t, _ in COLUMNS if t != "Дата"}
+TITLE_TO_KEY = {t: k for k, t, _ in COLUMNS}
 UA_KEYS = {"особа": "person", "твердження": "claim", "подія": "event", "дата": "date",
            "місце": "place", "джерело": "source", "зображення": "image", "посилання": "link",
            "транскрипція": "transcript", "рівень": "level", "обґрунтування": "reasoning",
            "прочитав": "read_by", "перевірив": "checked_by", "дерево": "tree",
            "модель читання": "read_model", "модель перевірки": "checked_model",
-           "вид перевірки": "checked_kind"}
+           "вид перевірки": "checked_kind", "дата події": "date",
+           "дата перевірки": "checked_on"}
+ALLOWED_KEYS = set(KEYS) | set(UA_KEYS)
 CHECK_KINDS = {"агент": "агент", "agent": "агент", "людина": "людина", "person": "людина",
                "human": "людина", "друковане видання": "друковане видання",
                "видання": "друковане видання", "edition": "друковане видання",
@@ -251,8 +259,12 @@ def _header_map(ws) -> dict:
 
 
 def _ensure_columns(ws) -> dict:
-    """Add the columns a file made by an older version lacks (at the end)."""
+    """Add the columns a file made by an older version lacks (at the end) and
+    rename the two old «Дата» headers to «Дата події» / «Дата перевірки»."""
     cmap = _header_map(ws)
+    for key in ("date", "checked_on"):
+        if key in cmap and ws.cell(row=1, column=cmap[key]).value == "Дата":
+            ws.cell(row=1, column=cmap[key], value=TITLE[key])
     for key in KEYS:
         if key not in cmap:
             col = ws.max_column + 1
@@ -272,10 +284,33 @@ def _open(path):
 
 
 def _norm_claim(obj):
-    out = {UA_KEYS.get(k.lower(), k.lower()): v for k, v in obj.items()}
+    if not isinstance(obj, dict):
+        raise GateError(f"Кожне твердження — це об'єкт JSON з полями, а не {type(obj).__name__}: {obj}")
+    bad = sorted(k for k in obj if str(k).strip().lower() not in ALLOWED_KEYS)
+    if bad:
+        raise GateError(f"Невідомі поля {bad} — нічого не додано, щоб друкарська помилка не "
+                        f"загубила дані. Дозволено: {', '.join(KEYS)} (або українські назви: "
+                        f"{', '.join(sorted(UA_KEYS))})")
+    out = {UA_KEYS.get(str(k).strip().lower(), str(k).strip().lower()): v for k, v in obj.items()}
     out["level"] = canon_level(out.get("level", "hypothesis"))
-    out.setdefault("checked_on", dt.date.today().isoformat())
+    if out.get("checked_by"):
+        out.setdefault("checked_on", dt.date.today().isoformat())
+    else:
+        out.pop("checked_on", None)
     return out
+
+
+def _dup_key(c) -> tuple:
+    return tuple(" ".join(str(c.get(k) or "").lower().split()) for k in ("person", "claim", "link"))
+
+
+def _next_id(ws, cmap) -> int:
+    top = 0
+    for row in range(2, ws.max_row + 1):
+        m = re.fullmatch(r"E(\d+)", str(ws.cell(row=row, column=cmap["id"]).value or "").strip())
+        if m:
+            top = max(top, int(m.group(1)))
+    return top + 1
 
 
 def _paint(ws, row, level, cmap):
@@ -305,7 +340,7 @@ def _level_key(label) -> str:
     return LABEL_TO_LEVEL.get(str(label or "").strip().lower(), canon_level(label))
 
 
-def add(path, claims):
+def add(path, claims, allow_duplicates=False):
     claims = [_norm_claim(c) for c in claims]
     errors = []
     for c in claims:
@@ -319,11 +354,31 @@ def add(path, claims):
     if errors:
         raise GateError("Не додано нічого. Виправте:\n- " + "\n- ".join(errors))
     wb, ws, cmap = _open(path)
-    next_id = ws.max_row
+    existing_ids, existing = set(), {}
+    for row in range(2, ws.max_row + 1):
+        r = _row_dict(ws, row, cmap)
+        if r.get("id"):
+            existing_ids.add(str(r["id"]).strip())
+            existing.setdefault(_dup_key(r), str(r["id"]))
+    seen = {}
+    for c in claims:
+        k = _dup_key(c)
+        if k in existing and not allow_duplicates:
+            errors.append(f"Таке твердження вже є ({existing[k]}): {c.get('person')}: {c.get('claim')} — "
+                          f"змініть його через `update --id {existing[k]}` або додайте --allow-duplicates")
+        elif k in seen and not allow_duplicates:
+            errors.append(f"Двічі в одному наборі: {c.get('person')}: {c.get('claim')}")
+        seen[k] = True
+        if c.get("id") and str(c["id"]).strip() in existing_ids:
+            errors.append(f"ID {c['id']} уже зайнятий")
+    if errors:
+        raise GateError("Не додано нічого. Виправте:\n- " + "\n- ".join(errors))
+    next_id = _next_id(ws, cmap)
     added = []
     for c in claims:
         cid = c.get("id") or f"E{next_id:03d}"
-        next_id += 1
+        if not c.get("id"):
+            next_id += 1
         row = ws.max_row + 1
         c["id"] = cid
         _write_row(ws, row, {k: c.get(k, "") for k in KEYS}, cmap)
@@ -463,6 +518,8 @@ def main(argv=None):
     p = sub.add_parser("init"); p.add_argument("file")
     p = sub.add_parser("add"); p.add_argument("file")
     p.add_argument("--json"); p.add_argument("--from", dest="src")
+    p.add_argument("--allow-duplicates", action="store_true",
+                   help="add a claim even if the same person+claim+link is already there")
     p = sub.add_parser("set"); p.add_argument("file"); p.add_argument("--id", required=True)
     p.add_argument("--level", required=True); p.add_argument("--checked-by")
     p.add_argument("--checked-model"); p.add_argument("--checked-kind"); p.add_argument("--read-model")
@@ -484,7 +541,7 @@ def main(argv=None):
             data = json.loads(a.json)
         else:
             data = json.load(sys.stdin)
-        add(a.file, data if isinstance(data, list) else [data])
+        add(a.file, data if isinstance(data, list) else [data], a.allow_duplicates)
     elif a.cmd == "set":
         set_level(a.file, a.id, a.level, a.checked_by,
                   {"checked_model": a.checked_model, "checked_kind": a.checked_kind,
