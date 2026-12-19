@@ -15,6 +15,7 @@ A case is **not done** until the checklist at the end passes. If a step
 cannot be done in this session, the report says which one and why, and the
 affected claims stay at a lower level.
 
+<!-- common-rules:start — generated from tools/common-rules.md by tools/sync_common.py; edit the source, not this copy -->
 ## Common rules (all rodovid-agent skills)
 
 - **Language.** Talk to the person in the language they use in this
@@ -49,6 +50,7 @@ affected claims stay at a lower level.
   «Підтверджено» needs a blind second reading (evidence-verifier or the
   person). One reading, however clear, is at most «ймовірно» — in reports
   and in proposals for the tree alike.
+<!-- common-rules:end -->
 
 ## 0. Load the case
 - Read existing case notes (project docs, memory, attached files) and

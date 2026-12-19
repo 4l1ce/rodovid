@@ -7,6 +7,7 @@ metadata:
 
 # Transcribing record scans
 
+<!-- common-rules:start — generated from tools/common-rules.md by tools/sync_common.py; edit the source, not this copy -->
 ## Common rules (all rodovid-agent skills)
 
 - **Language.** Talk to the person in the language they use in this
@@ -41,6 +42,7 @@ metadata:
   «Підтверджено» needs a blind second reading (evidence-verifier or the
   person). One reading, however clear, is at most «ймовірно» — in reports
   and in proposals for the tree alike.
+<!-- common-rules:end -->
 
 
 Read `references/reading-guide.md` before the first scan of a session,
