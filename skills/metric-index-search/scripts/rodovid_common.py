@@ -8,17 +8,28 @@ by name, not by column position.
 from __future__ import annotations
 
 import difflib
-import sys
-
-try:
-    sys.stdout.reconfigure(errors='replace')
-except Exception:
-    pass
 import glob
 import json
 import os
 import re
+import signal
+import sys
 from dataclasses import dataclass, field
+
+
+def setup_console():
+    """UTF-8 output on any console (Windows cp1252/cp866 included) and quiet
+    exit on a closed pipe where the platform has SIGPIPE (not on Windows)."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+    if hasattr(signal, "SIGPIPE"):
+        signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+
+
+setup_console()
 
 import openpyxl
 

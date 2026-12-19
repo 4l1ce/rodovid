@@ -18,13 +18,11 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import signal
 import sys
 
 from rodovid_common import (iter_records, match_surname, person_matches, role_cells,
                             split_persons)
 
-signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 
 KIND_ALIASES = {"birth": "birth", "births": "birth", "народження": "birth",
                 "marriage": "marriage", "шлюби": "marriage", "шлюб": "marriage",

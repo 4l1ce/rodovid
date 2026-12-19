@@ -10,13 +10,11 @@ missing church means the index cannot answer the question.
 from __future__ import annotations
 
 import argparse
-import signal
 import sys
 from collections import defaultdict
 
 from rodovid_common import iter_records, month_number
 
-signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 
 KIND_UA = {"birth": "народження", "marriage": "шлюби", "death": "смерті"}
 

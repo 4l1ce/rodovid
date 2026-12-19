@@ -23,7 +23,23 @@ import argparse
 import json
 import os
 import re
+import signal
 import sys
+
+
+def setup_console():
+    """UTF-8 output on any console (Windows cp1252/cp866 included) and quiet
+    exit on a closed pipe where the platform has SIGPIPE (not on Windows)."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+    if hasattr(signal, "SIGPIPE"):
+        signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+
+
+setup_console()
 
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill

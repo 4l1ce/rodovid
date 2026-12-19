@@ -21,13 +21,11 @@ import re
 import sys
 from collections import Counter, defaultdict
 
-import signal
 
 from rodovid_common import (UNCERTAIN_RE, _CHILD_WORDS, _RELATION, canon_given,
                             canon_patronymic, iter_records, match_surname, nominative_given,
                             person_parts, same_surname, surname_key, tokens)
 
-signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 
 
 def mother_parts(cell: str):
