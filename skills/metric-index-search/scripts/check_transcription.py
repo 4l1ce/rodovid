@@ -83,13 +83,13 @@ def check_file(path, max_findings):
             if f and sex == "М":
                 add("увага", rec, f"№ у графі жіночої статі ({f}), але стать М")
             if m:
-                numbers[(rec.kind, rec.church_key, "м")].append((m, rec))
+                numbers[(rec.kind, rec.year, rec.church_key, "м")].append((m, rec))
             if f:
-                numbers[(rec.kind, rec.church_key, "ж")].append((f, rec))
+                numbers[(rec.kind, rec.year, rec.church_key, "ж")].append((f, rec))
         elif rec.kind == "marriage":
             n = as_int(d.get("№"))
             if n:
-                numbers[(rec.kind, rec.church_key, "")].append((n, rec))
+                numbers[(rec.kind, rec.year, rec.church_key, "")].append((n, rec))
             for col in ("Возраст жениха", "Возраст невесты"):
                 age = as_int(d.get(col))
                 if age is not None and not 15 <= age <= 85:
@@ -99,17 +99,18 @@ def check_file(path, max_findings):
             if age in (None, "", "?"):
                 add("інфо", rec, "вік не вказано")
 
-    # numbering gaps / duplicates per church
-    for (kind, _church_key, sex), items in numbers.items():
+    # numbering gaps / duplicates per year, place and church (the counter
+    # restarts every year; multi-year online-index workbooks hold many years)
+    for (kind, year, _church_key, sex), items in numbers.items():
         church = items[0][1].church
         nums = Counter(n for n, _ in items)
         dup = sorted(n for n, c in nums.items() if c > 1)
         if dup:
-            add("увага", items[0][1], f"{kind} {church} {sex}: повтор номерів {dup[:10]}")
+            add("увага", items[0][1], f"{kind} {year} {church} {sex}: повтор номерів {dup[:10]}")
         top = max(nums)
         gaps = [n for n in range(1, top + 1) if n not in nums]
         if gaps:
-            add("увага", items[0][1], f"{kind} {church} {sex}: пропущені номери {gaps[:15]}"
+            add("увага", items[0][1], f"{kind} {year} {church} {sex}: пропущені номери {gaps[:15]}"
                 f"{' …' if len(gaps) > 15 else ''} з {top} — пропущені записи або нечитабельні аркуші")
 
     for kind, cols in REQUIRED.items():
