@@ -143,21 +143,33 @@ plugin's `agents/evidence-verifier.md`). **Start it on the second-reader
 model from `scan-transcribe/references/model-choice.md`, passed
 explicitly — a model different from the one that made the first reading**
 (check the ledger's `read_model`). Never let it inherit this
-conversation's model by default. Give it only: the **scan** link
-(`…/ark:/61903/3:1:…`) or the film-viewer link
-(`/search/film/<DGS>?i=<n-1>`), the entry number, and which fields to read.
-Never give it a `1:1:` index link — the index page shows a reading, so the
-check stops being blind — and never the earlier reading or the expected
-answer. Ask it also to confirm that DGS, image and entry number match.
-Give it the target lines only (the entries the claim rests on, plus «are
-there other surnames beginning with the same letter on this page»), not
-the whole page or range. Run it in the background when the person is waiting, and say roughly how
-long it takes (about 2–3 minutes per scan).
-- Agreement → the ledger can record `confirmed` with
-  `checked_by: evidence-verifier` and `checked_model: <the model you
-  passed>`; the ledger refuses it when both models are the same.
-- Disagreement → keep `probable` or `hypothesis`, show both readings to the
-  person.
+conversation's model by default. Verification is two separate runs:
+
+1. **`blind-read`.** Give it only: the mode, the **scan** link
+   (`…/ark:/61903/3:1:…`) or the film-viewer link
+   (`/search/film/<DGS>?i=<n-1>`), the entry number, which fields to read,
+   the model you started it with and a notes-file path. Never a `1:1:`
+   index link — the index page shows a reading, so the check stops being
+   blind — and never the earlier reading, the claim or the expected
+   answer. Ask it also to confirm that DGS, image and entry number match.
+   Give it the target lines only (the entries the claim rests on, plus
+   «are there other surnames beginning with the same letter on this
+   page»), not the whole page or range. Run it in the background when the
+   person is waiting, and say roughly how long it takes (about 2–3 minutes
+   per scan).
+2. **Compare with the script, not by eye:**
+   `python3 "${CLAUDE_PLUGIN_ROOT}/skills/scan-transcribe/scripts/compare_readings.py" <first notes> <second notes> --out <case>-звірка-E007.json`.
+   It folds ѣ/е, і/и, final ъ and case, and lists the fields that differ.
+3. **`review`** (optional, for chains of reasoning and tree proposals): a
+   new run with the ledger rows (`ledger.py export-md`) and the comparison
+   output. It may see the claims, so it never counts as a blind reading.
+
+- No disagreement in the decisive fields → the ledger can record
+  `confirmed` with `checked_by: evidence-verifier`, `checked_model: <the
+  model you passed>` and `compare_file: <the .json>`; the ledger refuses it
+  when both models are the same or the comparison shows a disagreement.
+- Disagreement → keep `probable` or `hypothesis`, show the «Розбіжності»
+  table to the person.
 - Verifier saw the index or the earlier reading → its check is not blind;
   the claim stays `probable`.
 - Verifier could not run (no browser, agent tool unavailable, the person
