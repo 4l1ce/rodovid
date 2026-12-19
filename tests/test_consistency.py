@@ -49,3 +49,11 @@ def test_no_advice_to_run_readers_in_parallel_in_one_browser():
 def test_no_whole_disk_search():
     for path in SKILLS + glob.glob(os.path.join(ROOT, "agents", "*.md")):
         assert "find / " not in read(path), path
+
+
+def test_pattern_count_in_readme():
+    import re
+    patterns = read(os.path.join(ROOT, "skills", "rodovid-case", "references", "reasoning-patterns.md"))
+    n = len(re.findall(r"^\d+\. \*\*", patterns, re.M))
+    m = re.search(r"Містить (\d+) перевірених шаблонів", read(os.path.join(ROOT, "README.md")))
+    assert m and int(m.group(1)) == n, (m and m.group(1), n)

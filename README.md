@@ -19,7 +19,7 @@
 
 | Компонент | Що робить |
 |---|---|
-| skill `rodovid-case` | Оркеструє дослідження: питання → карта джерел → пошук → читання → перевірка → реєстр доказів → нотатка → дерево / архів. Містить 12 перевірених шаблонів міркувань |
+| skill `rodovid-case` | Оркеструє дослідження: питання → карта джерел → пошук → читання → перевірка → реєстр доказів → нотатка → дерево / архів. Містить 15 перевірених шаблонів міркувань |
 | skill `source-map-ua` | Карта джерел: обласний архів за місцем пошуку (ДАЧО, ДАКО, ДАПО…), ЦДІАК, FamilySearch (DGS), що збереглося і що лише в архіві; прийоми роботи з FamilySearch |
 | skill `metric-index-search` | Python-скрипти для xlsx-індексів метрик: пошук з варіантами прізвищ та імен, реконструкція родин, покриття, QA транскрипцій |
 | skill `scan-transcribe` | Читання сканів (дореформена орфографія, кирилічні числа, стани), схема індексу, запис у xlsx |
@@ -35,10 +35,10 @@
 ```
 search_index.py   DIR --surname Третьяк [--mode exact|prefix|fuzzy] [--given] [--patronymic] [--role]
 families.py       DIR --surname Бугай --mode prefix
-coverage.py       DIR --kind birth
+coverage.py       DIR --kind народження
 check_transcription.py "Борзнянський повіт 1890 рік метрики.xlsx"
-index_writer.py   init|add FILE --sheet birth --from rows.json
-ledger.py         init|add|set|summary FILE
+index_writer.py   init|add|update FILE --sheet birth --from rows.json
+ledger.py         init|add|set|update|summary|export-md FILE
 ```
 
 Приклад: `families.py` по Третяках Борзни 1887–1892 за секунду збирає
