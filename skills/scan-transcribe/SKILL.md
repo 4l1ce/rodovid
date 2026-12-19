@@ -118,7 +118,9 @@ Apply it to every reading of a handwritten scan, by you or by a sub-agent:
    page/image number, which part (births / marriages / deaths /
    household list). Write it at the top of the output.
 2. Read the whole row across both pages of the spread. Transcribe in the
-   original language and word order; do not translate names.
+   original language and word order; do not translate names. Spelling:
+   the record's letters in transcriptions and the ledger, modern spelling
+   in index workbooks (`references/schema.md`, «Spelling»).
 3. Mark every uncertain word with `(?)` and illegible parts with
    `[неразборчиво]`. When a reading is chosen because of context (a
    guarantor with the same surname, a monthly total), say so in the note.

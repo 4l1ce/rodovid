@@ -27,7 +27,9 @@ range or a second source on your own; when your range is done, report.
 3. Scan every entry for the targets, including variants (Грушук /
    Грушак / Грушач / Грушун), roles as godparents and guarantors, and
    widows (-иха). Zoom before deciding any name or number.
-4. Transcribe each matching entry in full, original language, marking
+4. Transcribe each matching entry in full, original language and the
+   record's own letters (ѣ, і, ъ as written — `skills/scan-transcribe/
+   references/schema.md`, «Spelling»), marking
    `(?)` for uncertain words and `[неразборчиво]` for illegible parts.
 5. Note neighbouring entries that may be kin (same surname, same
    godparents, same household).

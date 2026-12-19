@@ -30,6 +30,21 @@ the books) so that every script can read any year.
 - `Умерший` as written, including the relation for children:
   "Козака Якова Третяка сын Афанасий".
 
+## Spelling (the one rule; other files refer here)
+- **Index workbooks: modern spelling**, so that searches find every
+  year: ѣ → е, і / ї before vowels → и, ѳ → ф, ѵ → и, no final ъ
+  («Матвеева», not «Матвѣева»). Names stay in the record's language and
+  form — no translation and no merging of variants (Третяк stays Третяк,
+  Иоанн stays Иоанн); when the original letters matter, copy the word as
+  written into `Примечания`.
+- **Ledger transcripts, quotations in reports and agent readings: the
+  record's letters**, letter for letter (ѣ, і, ъ, ѳ as written;
+  abbreviations expanded in square brackets: с[ы]нъ for сн҃ъ). The ledger column
+  «Транскрипція (дослівно)» always follows this rule.
+- The comparison of two readings (`compare_readings.py`) folds ѣ/е, і/и,
+  final ъ and letter case, so the two conventions never count as a
+  disagreement.
+
 ## Conventions
 - `(?)` right after any uncertain word; `[неразборчиво]` for illegible
   parts; never guess silently.

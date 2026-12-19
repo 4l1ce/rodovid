@@ -97,7 +97,8 @@ python3 ledger.py export-md <file>                         # table for the case 
 ```
 
 Claim fields: person, claim, event, date, place, source (archive +
-ф.-оп.-спр. + book), image, link, transcript (verbatim), level,
+ф.-оп.-спр. + book), image, link, transcript (verbatim, the record's own
+letters — `scan-transcribe/references/schema.md`, «Spelling»), level,
 reasoning, read_by, read_model, checked_by, checked_model, checked_kind
 (агент / людина / друковане видання), tree. `read_model` and
 `checked_model` are the models you passed when starting the readers — not
