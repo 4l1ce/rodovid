@@ -23,28 +23,10 @@ import signal
 from rodovid_common import (canon_given, canon_patronymic, iter_records, match_surname,
                             nominative_given, norm, same_surname, surname_key, tokens)
 
-from rodovid_common import NAME_CANON
+from rodovid_common import NAME_CANON, UNCERTAIN_RE, person_parts
 
 signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 KNOWN_NAMES = set(NAME_CANON.values())
-
-PLACE_RE = re.compile(r"\b(г\.|гор\.|города|села|с\.|деревни|хутора|из|уезда|губернии)\s+\S+", re.I)
-UNCERTAIN_RE = re.compile(r"\(\?\)|\[[^\]]*\]")
-
-
-def person_parts(cell: str):
-    """Return (given, patronymic, surname) from a cell such as
-    'козак города Борзны Яков Антониев Третьяк'."""
-    text = UNCERTAIN_RE.sub("", PLACE_RE.sub("", str(cell)))
-    caps = [t for t in tokens(text) if t[:1].isupper() and len(t) > 1]
-    if len(caps) >= 3:
-        return caps[-3], caps[-2], caps[-1]
-    if len(caps) == 2:
-        return caps[0], "", caps[1]
-    if len(caps) == 1:
-        return caps[0], "", ""
-    return "", "", ""
-
 
 def mother_parts(cell: str):
     text = UNCERTAIN_RE.sub("", str(cell))
@@ -100,7 +82,7 @@ def main(argv=None):
             if d.get("Имя") and rec.year.isdigit():
                 born[(canon_given(str(d["Имя"]).split("(")[0]), canon_given(g), surname_key(s))].add(int(rec.year))
             f = fams[key]
-            f["names"][f"{g} {p} {s}".strip()] += 1
+            f["names"][" ".join(x for x in (g, p, s) if x)] += 1
             rank = str(d.get("Звание отца") or "").strip()
             if rank:
                 f["ranks"][rank] += 1
@@ -113,7 +95,7 @@ def main(argv=None):
                 if part:
                     gg, gpatr, gs = person_parts(part)
                     if gg:
-                        f["godparents"][f"{gg} {gpatr} {gs}".strip()] += 1
+                        f["godparents"][" ".join(x for x in (gg, gpatr, gs) if x)] += 1
             f["children"].append((rec.year, rec.date, d.get("Имя"), d.get("Пол"), rec.church,
                                   rec.number, gp, rec.image_label, rec.get("Примечания")))
         elif rec.kind == "death" and d.get("Умерший") and hit(d["Умерший"]):

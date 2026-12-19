@@ -197,6 +197,7 @@ def _load_name_groups() -> dict[str, str]:
     return canon
 
 NAME_CANON = _load_name_groups()
+KNOWN_GIVEN = set(NAME_CANON.values())
 
 def canon_given(name: str) -> str:
     n = norm(name)
@@ -216,12 +217,43 @@ def canon_patronymic(patr: str) -> str:
                     root + "ия", root + "ь"])
     return found or root
 
+# case endings of given names -> endings of the nominative they may come from
+_GIVEN_CASES = [
+    ("ови", ("",)), ("еви", ("й",)), ("ом", ("",)), ("ем", ("й", "")), ("ою", ("а",)),
+    ("ой", ("а",)), ("ею", ("я",)), ("ей", ("я",)),
+    ("а", ("", "й")), ("я", ("й", "")), ("у", ("",)), ("ю", ("й", "я", "")),
+    ("и", ("а", "я")), ("е", ("а", "я", "")),
+]
+
+
+def given_form(word: str):
+    """Canonical given name if `word` is a known given name in any case
+    (Якова, Николаю, Ильи, Павла, Іванові), else None. Patronymics and
+    surnames (Петров, Иванова, Третьяка) are not taken for names."""
+    n = norm(word).strip("-")
+    if not n:
+        return None
+    if n in NAME_CANON:
+        return NAME_CANON[n]
+    for ending, bases in _GIVEN_CASES:
+        if not n.endswith(ending) or len(n) - len(ending) < 2:
+            continue
+        stem = n[: len(n) - len(ending)]
+        stems = [stem]
+        # fleeting vowel: Павла -> Павел, Льва -> Лев
+        if len(stem) >= 3 and stem[-1] in "лрвн" and stem[-2] not in "аеиоуюя":
+            stems.append(stem[:-1] + "е" + stem[-1])
+        for st in stems:
+            for b in bases:
+                if st + b in NAME_CANON:
+                    return NAME_CANON[st + b]
+    return None
+
+
 def nominative_given(word: str) -> str:
     """Genitive/dative of a given name back to its canonical form: Михаила, Якову -> михаил, иаков."""
-    n = norm(word)
-    found = _known([n, n[:-1], n[:-1] + "й", n[:-1] + "а", n[:-1] + "я", n[:-2] + "ий",
-                    n[:-1] + "ь", n[:-1] + "о"])
-    return found or n
+    return given_form(word) or norm(word)
+
 
 def patronymic_prefix(father_name: str) -> str:
     """'Николай' -> 'никола', 'Тихон' -> 'тихон', 'Яков' -> 'яков'."""
@@ -295,6 +327,100 @@ def has_patronymic(cell: str, father_name: str) -> bool:
         if any(n.startswith(p) and len(n) > len(p) for p in prefixes):
             return True
     return False
+
+# ---------------------------------------------------------------- persons
+PLACE_RE = re.compile(r"(?<!\w)(г\.|гор\.|города|села|с\.|деревни|хутора|из|уезда|губернии)\s+\S+", re.I)
+UNCERTAIN_RE = re.compile(r"\(\?\)|\[[^\]]*\]")
+
+# Estates and ranks (scan-transcribe/references/reading-guide.md, «Estates and
+# ranks»), in every case and gender, as normalised word beginnings. They are
+# dropped before the given name whatever the letter case: «Козак Яков Третьяк»
+# is Яков. After the given name the same word is a surname («Иван Петров Козак»).
+_ESTATE_STARTS = (
+    "козак", "козач", "казак", "казач", "малоросс", "мещан", "мищан", "купец", "купц",
+    "купч", "крестьян", "селян", "собственн", "казенн", "помещич", "государствен",
+    "солдат", "рядов", "запасн", "отставн", "билетн", "бессрочн", "унтер", "офицер",
+    "фелдфебел", "ефрейтор", "дворян", "почетн", "граждан", "корнетск", "внук",
+    "однодвор", "вдов", "девиц", "дивиц", "жена", "законн",
+)
+_PATRONYMIC_END = re.compile(r"(ович|евич|овна|евна|ична|инична|ич|ов|ев|ова|ева|ин|ина)$")
+
+
+def is_estate_word(word: str) -> bool:
+    n = norm(word).strip("-")
+    return any(n.startswith(e) for e in _ESTATE_STARTS) or any(
+        part and any(part.startswith(e) for e in _ESTATE_STARTS) for part in n.split("-")[:1])
+
+
+def looks_like_patronymic(word: str) -> bool:
+    n = norm(word)
+    if re.search(r"(ович|евич|овна|евна|ична)$", n):
+        return True
+    return bool(_PATRONYMIC_END.search(n)) and canon_patronymic(word) in KNOWN_GIVEN
+
+
+def person_parts(cell: str):
+    """(given, patronymic, surname) as written, from one person's text such as
+    'козак города Борзны Яков Антониев Третьяк' or 'Козак Яков Третьяк'.
+    Estate and rank words before the given name are dropped whatever their
+    case; if the first word is not a known given name and a later one is,
+    the parse starts at the known name."""
+    text = UNCERTAIN_RE.sub("", PLACE_RE.sub("", str(cell or "")))
+    words = [t.strip("-") for t in tokens(text) if len(t.strip("-")) > 1]
+    first = next((i for i, w in enumerate(words) if w[:1].isupper() and given_form(w)), None)
+    if first is None:
+        # no known given name: fall back to capitalised words, minus estates
+        caps = [w for w in words if w[:1].isupper()]
+        while len(caps) > 1 and is_estate_word(caps[0]):
+            caps = caps[1:]
+        if len(caps) >= 3:
+            return caps[-3], caps[-2], caps[-1]
+        if len(caps) == 2:
+            if looks_like_patronymic(caps[1]):
+                return caps[0], caps[1], ""
+            return caps[0], "", caps[1]
+        if len(caps) == 1:
+            return caps[0], "", ""
+        return "", "", ""
+    lead = [w for w in words[:first] if w[:1].isupper() and not is_estate_word(w)]
+    given = words[first]
+    rest = [w for w in words[first + 1:] if w[:1].isupper()]
+    patr, surname = "", ""
+    if rest and ((len(rest) > 1 and _PATRONYMIC_END.search(norm(rest[0])))
+                 or (looks_like_patronymic(rest[0]) and (len(rest) > 1 or not lead))):
+        patr, rest = rest[0], rest[1:]
+    if rest:
+        surname = rest[-1]
+    elif lead:
+        surname = lead[-1]          # surname written first: 'Третьяк Яков Антониев'
+    return given, patr, surname
+
+
+_PERSON_SPLIT = re.compile(r";|,|\s+и\s+|\s+і\s+|\s+та\s+")
+_RELATION = re.compile(r"\s+(сын|сина|дочь|дочерь|дочка|младенец|младенца|дитя|ребенок|жена|вдова)\s+",
+                       re.I)
+
+
+def split_persons(cell: str):
+    """Split a cell into persons: «Иван Петров Бугай и девица Мария Иванова
+    Шульга» -> two texts. A relation word keeps the dependant with the head:
+    «Козака Петра Бугая жена Анна» -> [('Козака Петра Бугая', None),
+    ('Анна', 'Козака Петра Бугая')]. Returns (text, head_text_or_None)."""
+    out = []
+    for part in _PERSON_SPLIT.split(str(cell or "")):
+        part = part.strip()
+        if not part:
+            continue
+        pieces = _RELATION.split(part)
+        head = pieces[0].strip()
+        if head:
+            out.append((head, None))
+        for i in range(2, len(pieces), 2):
+            dep = pieces[i].strip()
+            if dep:
+                out.append((dep, head or None))
+    return out
+
 
 # ---------------------------------------------------------------- workbooks
 SHEET_KIND = {"рождения": "birth", "браки": "marriage", "смерти": "death",
