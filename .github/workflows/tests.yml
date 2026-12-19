@@ -1,0 +1,31 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.9", "3.x"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # the compatibility test reads the v0.6.0 scripts from git
+          fetch-tags: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest
+      - name: Plugin archive has no dev files
+        if: runner.os == 'Linux'
+        run: |
+          git archive --format=tar HEAD > plugin.tar
+          if tar -tf plugin.tar | grep -E '^(tests|tools|\.github|bin)/|^(requirements-dev\.txt|pytest\.ini)$'; then
+            echo "dev-only files in the plugin archive"; exit 1
+          fi
