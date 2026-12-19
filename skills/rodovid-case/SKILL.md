@@ -90,6 +90,12 @@ large unindexed > archive request).
   `families.py` on them — it catches the anomalies a manual reading misses
   (one mother under two fathers' names, a father too young for a child).
   Fewer records can stay in the case note's table.
+- Household lists (confession registers, revisions, Rumyantsev, Cossack
+  lists): save the households read into the sheet «Двори»
+  (`index_writer.py --sheet household`) and run
+  `${CLAUDE_PLUGIN_ROOT}/skills/metric-index-search/scripts/households.py`
+  to line them up across years (reasoning patterns 5 and 6) before
+  deciding which household is the family's.
 
 ## 3. Read scans — cheapest step that can answer first
 Reading images is the expensive part of a case. Go down this ladder and

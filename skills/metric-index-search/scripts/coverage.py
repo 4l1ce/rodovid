@@ -46,7 +46,7 @@ def main(argv=None):
     labels = {}
     kinds = parse_kinds(args.kind)
     for rec in iter_records(args.paths, kinds):
-        if rec.kind == "other":
+        if rec.kind not in KIND_UA:      # household lists and other sheets have no months
             continue
         church = rec.church or "?"
         if args.church and args.church.lower() not in church.lower():

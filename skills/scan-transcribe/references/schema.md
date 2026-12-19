@@ -1,7 +1,8 @@
 # Index workbook schema
 
 One workbook per district (повіт) and year: `<Повіт> <рік> рік метрики.xlsx`.
-Three sheets; one row per record. Column names are fixed (Russian, as in
+Three sheets for metric books (plus «Двори» for household lists); one row
+per record. Column names are fixed (Russian, as in
 the books) so that every script can read any year.
 
 ## Рождения (births)
@@ -29,6 +30,24 @@ the books) so that every script can read any year.
 
 - `Умерший` as written, including the relation for children:
   "Козака Якова Третяка сын Афанасий".
+
+## Двори (household sources)
+Confession registers, revision lists, the Rumyantsev Description, Cossack
+lists. One row per person; the sheet is added to a workbook with
+`index_writer.py add <file> --sheet household …` (it may sit next to the
+metric sheets or in a workbook of its own):
+Джерело · Рік · Місце · № двору · Особа · Роль у дворі · Вік · Стан ·
+Примітка · Файл
+
+- `Джерело`: the list and its archive reference ("Румянцевський опис,
+  ЦДІАК 57-1-4"); one value per list, so the same list keeps one name.
+- `Рік`: the year of the list, four digits.
+- `№ двору`: as in the list (43, 823-в).
+- `Особа`: as written ("Марія Игнатова Шулжиха", "Иван"); `Роль у дворі`:
+  голова, дружина, син, дочка, невістка, брат, робітник, підсусідок, …
+- `Вік`: as written (years; "4 міс." for infants).
+- `households.py` (metric-index-search) lines up households across years
+  by names and age growth.
 
 ## Spelling (the one rule; other files refer here)
 - **Index workbooks: modern spelling**, so that searches find every

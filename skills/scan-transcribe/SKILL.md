@@ -153,6 +153,13 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/index_writer.py" add  "<file>" --sheet marr
 python3 "${CLAUDE_SKILL_DIR}/scripts/index_writer.py" add  "<file>" --sheet death    --from rows.json
 ```
 
+Household lists (confession registers, revisions, the Rumyantsev
+Description, Cossack lists) go to the sheet «Двори», one row per person:
+`index_writer.py add "<file>" --sheet household --from rows.json`
+(columns in `references/schema.md`, «Двори»). Then
+`${CLAUDE_PLUGIN_ROOT}/skills/metric-index-search/scripts/households.py`
+lines the households up across years.
+
 Readings by agents go in without retyping:
 `index_writer.py add "<file>" --sheet birth --from-agent-file <notes.md>`
 takes the «Поля» rows of an agent notes file (`references/schema.md`,

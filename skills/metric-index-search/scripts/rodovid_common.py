@@ -544,7 +544,7 @@ def person_matches(text, head, relation, surnames, mode="exact", threshold=0.82,
 # ---------------------------------------------------------------- workbooks
 SHEET_KIND = {"рождения": "birth", "браки": "marriage", "смерти": "death",
               "народження": "birth", "шлюби": "marriage", "смерть": "death",
-              "смерті": "death"}
+              "смерті": "death", "двори": "household"}
 
 # header -> role label (Ukrainian, for reports)
 ROLE_COLUMNS = {
@@ -555,6 +555,7 @@ ROLE_COLUMNS = {
                  "Поручители по невесте": "поручителі нареченої",
                  "Примечания": "примітка"},
     "death": {"Умерший": "померлий", "Примечания": "примітка"},
+    "household": {"Особа": "у дворі", "Примітка": "примітка"},
 }
 
 @dataclass
@@ -577,6 +578,10 @@ class Record:
     @property
     def place(self) -> str:
         return str(self.get("Город/Село", "Место", "Місце")).strip()
+
+    @property
+    def household(self) -> str:
+        return str(self.get("№ двору")).strip()
 
     @property
     def church_name(self) -> str:
@@ -643,6 +648,9 @@ class Record:
         if self.kind == "death":
             return (f"{d.get('Умерший') or '?'}, {d.get('Возраст') or '?'} р., "
                     f"{d.get('Причина смерти') or ''}")
+        if self.kind == "household":
+            return (f"{d.get('Джерело') or '?'}, двір {d.get('№ двору') or '?'}: {d.get('Особа') or '?'} "
+                    f"({d.get('Роль у дворі') or '?'}), {d.get('Вік') or '?'} р., {d.get('Стан') or ''}").strip(", ")
         return "; ".join(f"{k}: {v}" for k, v in d.items() if v)
 
 YEAR_RE = re.compile(r"(1[6-9]\d\d)")
@@ -659,6 +667,7 @@ KIND_NAMES = {
     "бракосочетания": "marriage", "шлюби": "marriage", "шлюб": "marriage", "вінчання": "marriage",
     "death": "death", "deaths": "death", "смерти": "death", "смерть": "death", "смерті": "death",
     "умершие": "death", "погребение": "death", "поховання": "death",
+    "household": "household", "двори": "household", "двір": "household", "дворы": "household",
 }
 
 
@@ -673,8 +682,8 @@ def parse_kinds(values):
             if not key:
                 continue
             if key not in KIND_NAMES:
-                fail(f"Невідомий тип книги «{part.strip()}». Можна: народження / шлюби / смерті "
-                     "(або рождения / браки / смерти, birth / marriage / death).")
+                fail(f"Невідомий тип книги «{part.strip()}». Можна: народження / шлюби / смерті / двори "
+                     "(або рождения / браки / смерти, birth / marriage / death / household).")
             out.add(KIND_NAMES[key])
     return out or None
 
@@ -740,7 +749,8 @@ def iter_records(paths: list[str], kinds: set[str] | None = None):
                 fy = year_of(path)
                 # multi-year workbooks (e.g. imported online index) take the year
                 # from the record's own date
-                d = str(data.get("Дата рождения") or data.get("Дата") or data.get("Дата смерти") or "")
+                d = str(data.get("Дата рождения") or data.get("Дата") or data.get("Дата смерти")
+                        or data.get("Рік") or "")
                 year = d[:4] if YEAR_RE.fullmatch(d[:4] or "x") else fy
                 yield Record(os.path.basename(path), year, ws.title,
                              kind, i, data, file_year=fy)

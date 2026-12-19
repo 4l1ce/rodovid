@@ -5,11 +5,13 @@
   index_writer.py add    FILE --sheet birth    --from rows.json
   index_writer.py add    FILE --sheet marriage --json '[{...}, ...]'
   index_writer.py add    FILE --sheet birth    --from-agent-file notes-121-140.md
+  index_writer.py add    FILE --sheet household --from rows.json      # sheet «Двори»
   index_writer.py update FILE --sheet birth --church Троицкая --year 1893 --number 12 \
                          --name Афанасий --set '{"Файл": "https://…/ark:/61903/3:1:…"}'
 
 Rows are JSON objects keyed by the column names below (Russian, as in the
-books). Unknown keys are rejected so a typo cannot silently drop data.
+metric books; Ukrainian for the household sheet «Двори», which is added to
+a workbook when its first rows are written). Unknown keys are rejected so a typo cannot silently drop data.
 Dates are YYYY-MM-DD (YYYY-MM or YYYY when the day or month is not known),
 sex is М or Ж. A row already in the sheet (same place, church, numbers,
 date and names) is refused unless --allow-duplicates; change an existing
@@ -94,6 +96,10 @@ SCHEMA = {
     "death": ("Смерти", ["Город/Село", "Церковь", "№ (м)", "№ (ж)", "Дата смерти", "Месяц",
                          "День смерти", "День погреб.", "Умерший", "Пол", "Возраст",
                          "Причина смерти", "Файл", "Примечания"]),
+    # household sources: confession registers, revision lists, the Rumyantsev
+    # Description, Cossack lists — one row per person of a household
+    "household": ("Двори", ["Джерело", "Рік", "Місце", "№ двору", "Особа", "Роль у дворі", "Вік",
+                            "Стан", "Примітка", "Файл"]),
 }
 # columns that identify a record: the same values twice = the same record
 KEY_COLUMNS = {
@@ -102,7 +108,16 @@ KEY_COLUMNS = {
     "marriage": ["Город/Село", "Церковь", "№", "Дата", "Месяц", "День", "Жених", "Невеста"],
     "death": ["Город/Село", "Церковь", "№ (м)", "№ (ж)", "Дата смерти", "Месяц", "День смерти",
               "Умерший"],
+    "household": ["Джерело", "Рік", "Місце", "№ двору", "Особа", "Роль у дворі"],
 }
+# columns that `update` searches, per kind: place, church, year/date, number, names
+FIND_COLUMNS = {
+    "household": {"place": ("Місце",), "church": (), "date": ("Рік",), "number": ("№ двору",),
+                  "names": ("Особа",)},
+}
+FIND_DEFAULT = {"place": ("Город/Село",), "church": ("Церковь",),
+                "date": ("Дата рождения", "Дата", "Дата смерти"), "number": ("№ (м)", "№ (ж)", "№"),
+                "names": ("Имя", "Отец", "Мать", "Жених", "Невеста", "Умерший")}
 DATE_COLUMNS = ("Дата рождения", "Дата", "Дата смерти")
 NUMBER_COLUMNS = ("№ (м)", "№ (ж)", "№")
 NAME_COLUMNS = ("Имя", "Отец", "Мать", "Жених", "Невеста", "Умерший")
@@ -153,6 +168,8 @@ def validate(kind, r, cols, need_file=True) -> list:
             why = check_date(r[col])
             if why:
                 problems.append(f"«{col}» = «{r[col]}»: {why}")
+    if "Рік" in r and r["Рік"] not in (None, "") and not re.fullmatch(r"\d{4}", str(r["Рік"]).strip()):
+        problems.append(f"«Рік» = «{r['Рік']}»: потрібен рік чотирма цифрами (напр. 1767)")
     if "Пол" in r and r["Пол"] not in (None, ""):
         sex = str(r["Пол"]).strip().upper()
         if sex not in ("М", "Ж"):
@@ -162,10 +179,10 @@ def validate(kind, r, cols, need_file=True) -> list:
     return problems
 
 
-def init(path):
+def init(path, kinds=("birth", "marriage", "death")):
     wb = Workbook()
     wb.remove(wb.active)
-    for _, (title, cols) in SCHEMA.items():
+    for _, (title, cols) in ((k, SCHEMA[k]) for k in kinds):
         ws = wb.create_sheet(title)
         ws.append(cols)
         for c in ws[1]:
@@ -261,27 +278,29 @@ def add(path, kind, rows, allow_duplicates=False):
 
 def _label(r) -> str:
     return "; ".join(f"{c}: {r[c]}" for c in ("Церковь", "№ (м)", "№ (ж)", "№", "Имя", "Жених",
-                                               "Умерший", "Файл") if r.get(c) not in (None, ""))
+                                               "Умерший", "Рік", "№ двору", "Особа", "Файл")
+                     if r.get(c) not in (None, ""))
 
 
-def find_rows(ws, header, place=None, church=None, year=None, number=None, name=None):
+def find_rows(ws, header, place=None, church=None, year=None, number=None, name=None, kind=None):
+    cols = FIND_COLUMNS.get(kind, FIND_DEFAULT)
     out = []
     for row in range(2, ws.max_row + 1):
         v = _row_values(ws, header, row)
         if not any(x not in (None, "") for x in v.values()):
             continue
-        if place and _norm(place) not in _norm(v.get("Город/Село")):
+        if place and not any(_norm(place) in _norm(v.get(c)) for c in cols["place"]):
             continue
-        if church and _norm(church) not in _norm(v.get("Церковь")):
+        if church and not any(_norm(church) in _norm(v.get(c)) for c in cols["church"]):
             continue
         if year:
-            d = next((str(v[c]) for c in DATE_COLUMNS if v.get(c) not in (None, "")), "")
+            d = next((str(v[c]) for c in cols["date"] if v.get(c) not in (None, "")), "")
             if d[:4] != str(year):
                 continue
         if number is not None and str(number).strip() not in {
-                _norm(v.get(c)) for c in NUMBER_COLUMNS if v.get(c) not in (None, "")}:
+                _norm(v.get(c)) for c in cols["number"] if v.get(c) not in (None, "")}:
             continue
-        if name and not any(_norm(name) in _norm(v.get(c)) for c in NAME_COLUMNS):
+        if name and not any(_norm(name) in _norm(v.get(c)) for c in cols["names"]):
             continue
         out.append(row)
     return out
@@ -301,7 +320,7 @@ def update(path, kind, changes, **where):
     if title not in wb.sheetnames:
         raise WriterError(f"У {path} немає аркуша «{title}»")
     ws, header = _sheet(wb, kind)
-    rows = find_rows(ws, header, **where)
+    rows = find_rows(ws, header, kind=kind, **where)
     crit = ", ".join(f"{k}={v}" for k, v in where.items() if v)
     if not rows:
         raise WriterError(f"У аркуші «{title}» немає рядка з {crit}")
