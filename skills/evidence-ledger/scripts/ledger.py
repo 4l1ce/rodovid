@@ -9,6 +9,7 @@
   ledger.py update  ledger.xlsx --id E012 --tree "так, LXXX-123" [--link …] [--any-field …]
   ledger.py summary ledger.xlsx
   ledger.py export-md ledger.xlsx > table.md              # for the case note
+  ledger.py done    ledger.xlsx                           # Definition of done: what is open
 
 Claim keys (Ukrainian or English accepted):
   person / особа, claim / твердження, event / подія, date / дата, place / місце,
@@ -556,6 +557,61 @@ def summary(path):
             print(f"  {r['id']} {r['person']}: {r['claim']}")
 
 
+def _gate_problem(r):
+    """Why a stored row does not pass the gate now, or None."""
+    c = dict(r)
+    label = str(r.get("level") or "").strip().lower()
+    try:
+        c["level"] = LABEL_TO_LEVEL.get(label) or canon_level(label)
+    except GateError as e:
+        return str(e)
+    try:
+        gate(c)
+    except GateError as e:
+        return str(e)
+    return None
+
+
+_TREE_NO = {"", "ні", "no", "-", "—", "не внесено", "none"}
+
+
+def done(path) -> int:
+    """Definition of done, checked on the ledger: print what is not met.
+    Exit code 1 if anything is open, 0 if everything is met."""
+    rows = _rows(path)
+    open_items = []
+    for r in rows:
+        cid, who = r.get("id"), f"{r.get('person') or ''}: {r.get('claim') or ''}".strip(": ")
+        label = str(r.get("level") or "").strip().lower()
+        level = LABEL_TO_LEVEL.get(label) or ALIASES.get(label) or (label if label in LEVELS else None)
+        if level is None:
+            open_items.append(f"{cid} {who} — рівень «{r.get('level')}» не з чотирьох дозволених")
+            continue
+        if level == "confirmed":
+            why = _gate_problem(r)
+            if why:
+                open_items.append(f"{cid} {who} — «підтверджено» без незалежної перевірки: {why}")
+        if level == "not_found" and not str(r.get("source") or "").strip():
+            open_items.append(f"{cid} {who} — «не знайдено», але не сказано, де шукали (джерело)")
+        tree = str(r.get("tree") or "").strip().lower()
+        if level == "hypothesis" and tree not in _TREE_NO and not re.search(r"гіпотез|hypothes", tree):
+            open_items.append(f"{cid} {who} — гіпотеза в дереві без позначки «гіпотеза» "
+                              f"(«У дереві»: {r.get('tree')})")
+    waiting = [r for r in rows if str(r.get("level") or "").strip().lower() == "ймовірно"
+               and r.get("read_by") and not r.get("checked_by")]
+    if open_items:
+        print(f"Не виконано ({len(open_items)}):")
+        for line in open_items:
+            print(f"  - {line}")
+    else:
+        print(f"Реєстр: усі {len(rows)} тверджень проходять перевірки Definition of done.")
+    if waiting:
+        print(f"\nЧекають сліпої перевірки ({len(waiting)}) — запропонуйте її першим наступним кроком:")
+        for r in waiting:
+            print(f"  - {r.get('id')} {r.get('person')}: {r.get('claim')}")
+    return 1 if open_items else 0
+
+
 def export_md(path):
     rows = _rows(path)
     print("| ID | Твердження | Рівень | На чому тримається | Скан | Прочитав / перевірив |")
@@ -591,6 +647,8 @@ def main(argv=None):
             p.add_argument("--" + key.replace("_", "-"), dest="u_" + key, metavar="TEXT")
     p = sub.add_parser("summary"); p.add_argument("file")
     p = sub.add_parser("export-md"); p.add_argument("file")
+    p = sub.add_parser("done", help="Definition of done: list what is still open (exit 1 if any)")
+    p.add_argument("file")
     a = ap.parse_args(argv)
     if a.cmd not in ("init", "add"):
         require_file(a.file)
@@ -607,6 +665,8 @@ def main(argv=None):
                    "read_model": a.read_model})
     elif a.cmd == "update":
         update(a.file, a.id, {k[2:]: v for k, v in vars(a).items() if k.startswith("u_")})
+    elif a.cmd == "done":
+        raise SystemExit(done(a.file))
     elif a.cmd == "summary":
         summary(a.file)
     else:

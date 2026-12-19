@@ -97,6 +97,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" set   <file> --id E007 --level c
 python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" update <file> --id E007 --tree "так, <person ID>"   # any field: --link, --image, …
 python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" summary <file>                           # what still waits for the verifier
 python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" export-md <file>                         # table for the case note
+python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" done <file>                              # Definition of done: what is open
 ```
 
 Claim fields: person, claim, event, date, place, source (archive +
@@ -126,6 +127,9 @@ breaks it:
 Use `update` whenever a row changes: the scan was opened (`--link`,
 `--image`), the claim went into the tree (`--tree`), the reasoning grew.
 The row goes through the gate again; never edit levels by hand in Excel.
+
+`done` is run before every final report (`rodovid-case`, Definition of
+done): it prints the open items and exits with 1 while any remain.
 
 `summary` lists claims waiting for the verifier, hypotheses already in the
 tree, and probable claims with no link. Put the `export-md` table into the

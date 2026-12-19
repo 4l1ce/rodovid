@@ -205,6 +205,12 @@ records are `гіпотеза` with both readings; index-only claims are at most
 - Do not reproduce copyrighted publications; cite and summarise.
 
 ## Definition of done (check before the final message)
+Run the ledger check first — it is required before the final message:
+`python3 "${CLAUDE_PLUGIN_ROOT}/skills/evidence-ledger/scripts/ledger.py" done <ledger.xlsx>`.
+It lists every «підтверджено» without an independent check, every «не
+знайдено» without the place searched and every hypothesis in the tree
+without its mark (exit code 1 while anything is open). Fix those rows or
+name them in the report as open; then go through the rest of the list:
 - [ ] Every claim in the answer has a ledger row with one of the four levels.
 - [ ] Every `підтверджено` was re-read by the verifier (or the person);
       nothing was upgraded on a single reading.
