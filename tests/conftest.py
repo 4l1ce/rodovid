@@ -174,3 +174,18 @@ def load(script: str):
     sys.modules[name] = mod
     spec.loader.exec_module(mod)
     return mod
+
+
+def make_compare(folder, name="cmp.json", first_model="alpha-model", second_model="beta-model",
+                 decisive="Отец,Мать"):
+    """A comparison file (compare_readings.py --out) next to a ledger in
+    `folder`; with the default arguments it shows no disagreement."""
+    from notes_fixtures import FIRST, SECOND
+    a = folder / "first.md"
+    b = folder / "second.md"
+    a.write_text(FIRST.replace("alpha-model", first_model), encoding="utf-8")
+    b.write_text(SECOND.replace("beta-model", second_model), encoding="utf-8")
+    args = [a, b, "--out", folder / name] + (["--decisive", decisive] if decisive else [])
+    p = run("compare_readings.py", *args)
+    assert p.returncode == 0, p.err
+    return name

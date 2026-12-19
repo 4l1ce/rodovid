@@ -3,7 +3,7 @@ import json
 
 import openpyxl
 
-from conftest import run
+from conftest import make_compare, run
 
 SCAN = "https://www.familysearch.org/ark:/61903/3:1:TEST-SCAN"
 
@@ -16,10 +16,11 @@ def make(tmp_path, rows):
 
 
 def test_all_met(tmp_path):
+    make_compare(tmp_path)
     f = make(tmp_path, [
         {"person": "Тихон", "claim": "син Николая", "source": "книга", "image": "зн. 1", "link": SCAN,
-         "level": "confirmed", "read_by": "scan-reader", "read_model": "A", "checked_by": "evidence-verifier",
-         "checked_model": "B"},
+         "level": "confirmed", "read_by": "scan-reader", "read_model": "Alpha", "checked_by": "evidence-verifier",
+         "checked_model": "Beta", "compare_file": "cmp.json"},
         {"person": "Анна", "claim": "смерть до 1900", "source": "метрики 1890–1899, повні (coverage)",
          "level": "not_found"},
         {"person": "Діомид", "claim": "брат Николая", "source": "поручитель", "level": "hypothesis",

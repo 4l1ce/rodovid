@@ -92,13 +92,16 @@ Apply it to every reading of a handwritten scan, by you or by a sub-agent:
   names for typed text; the index scripts need no model at all. Conclusions
   drawn from index rows (who is whose father, which of two namesakes) stay
   with the main conversation's model.
-- **Compare field by field** (names, patronymics, surnames, ages, sums,
-  land and hay figures). Where the two readings agree, record the reading
-  as usual. Where they differ, do not pick one silently and do not go by
-  the models' own confidence: show the person a short table «Розбіжності»
-  — field, first reading, second reading, zoomed crop or image reference —
-  and mark the field `(?)` until the person or a zoomed re-reading settles
-  it.
+- **Compare field by field with the script**, not by eye (names,
+  patronymics, surnames, ages, sums, land and hay figures):
+  `python3 "${CLAUDE_SKILL_DIR}/scripts/compare_readings.py" <first notes> <second notes> --decisive <fields> --out <case>-звірка-<ID>.json`.
+  It folds ѣ/е, і/и, final ъ and case, compares numbers as numbers, and
+  says whether the two models differ. Where the readings agree, record the
+  reading as usual and put the `.json` into the ledger as `compare_file`.
+  Where they differ, do not pick one silently and do not go by the models'
+  own confidence: show the person the script's «Розбіжності» table — field,
+  first reading, second reading, image, entry — and mark the field `(?)`
+  until the person or a zoomed re-reading settles it.
 - **Say which model read.** Start every transcription report with two
   lines: «Перше читання: <модель>» and «Друге читання: <модель>» or
   «Друге читання: не робилось». Take the model from what you passed when

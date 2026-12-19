@@ -5,7 +5,7 @@
   ledger.py add     ledger.xlsx --from claims.json      # list of claim objects
   ledger.py add     ledger.xlsx --json '{"person": "...", "claim": "...", ...}'
   ledger.py set     ledger.xlsx --id E012 --level confirmed --checked-by "evidence-verifier" \
-                    --checked-model <model> [--read-model <model>] [--checked-kind агент]
+                    --compare-file звірка-E012.json [--read-model <model>] [--checked-model <model>]
   ledger.py update  ledger.xlsx --id E012 --tree "так, LXXX-123" [--link …] [--any-field …]
   ledger.py summary ledger.xlsx
   ledger.py export-md ledger.xlsx > table.md              # for the case note
@@ -42,6 +42,10 @@ Gate for `confirmed`:
   * a check by an agent needs read_model and checked_model, and they must be
     different models: a second reading by the same model is not independent
     (the model may also be given in brackets: "scan-reader (<model>)");
+  * a check by an agent also needs compare_file: the comparison of the two
+    readings written by scan-transcribe/scripts/compare_readings.py --out,
+    without disagreements, uncertain or missing decisive fields, and with the
+    same models as read_model / checked_model (taken from it when empty);
   * a check by the person or a printed edition needs no model.
 If the gate fails, the claim is refused with the reason; record it as
 `probable` and run the verifier.
@@ -123,7 +127,7 @@ COLUMNS = [
     ("level", "Рівень", 14), ("reasoning", "Обґрунтування", 44),
     ("read_by", "Прочитав", 16), ("read_model", "Модель читання", 14),
     ("checked_by", "Перевірив (незалежно)", 18), ("checked_model", "Модель перевірки", 14),
-    ("checked_kind", "Вид перевірки", 14),
+    ("checked_kind", "Вид перевірки", 14), ("compare_file", "Файл звірки", 24),
     ("checked_on", "Дата перевірки", 12), ("tree", "У дереві", 14),
 ]
 KEYS = [c[0] for c in COLUMNS]
@@ -137,7 +141,7 @@ UA_KEYS = {"особа": "person", "твердження": "claim", "подія"
            "транскрипція": "transcript", "рівень": "level", "обґрунтування": "reasoning",
            "прочитав": "read_by", "перевірив": "checked_by", "дерево": "tree",
            "модель читання": "read_model", "модель перевірки": "checked_model",
-           "вид перевірки": "checked_kind", "дата події": "date",
+           "вид перевірки": "checked_kind", "файл звірки": "compare_file", "дата події": "date",
            "дата перевірки": "checked_on"}
 ALLOWED_KEYS = set(KEYS) | set(UA_KEYS)
 CHECK_KINDS = {"агент": "агент", "agent": "агент", "людина": "людина", "person": "людина",
@@ -214,9 +218,30 @@ def is_scan_image(image) -> bool:
     return bool(img) and not _INDEX_IMAGE.search(img)
 
 
-def gate(c: dict):
+def _load_compare(c, base_dir):
+    ref = str(c.get("compare_file") or "").strip()
+    if not ref:
+        raise GateError(f"Перевірка агентом без файлу звірки: порівняйте два читання "
+                        f"(compare_readings.py … --out <файл>.json) і вкажіть compare_file: {c.get('claim')}")
+    cands = [ref] if os.path.isabs(ref) else [os.path.join(base_dir or ".", ref), ref]
+    path = next((p for p in cands if os.path.exists(p)), None)
+    if not path:
+        raise GateError(f"Файл звірки «{ref}» не знайдено (шукали поруч із реєстром і в поточній теці): "
+                        f"{c.get('claim')}")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            res = json.load(fh)
+    except (OSError, ValueError) as e:
+        raise GateError(f"Файл звірки «{ref}» не читається як JSON ({type(e).__name__}): {c.get('claim')}")
+    if not isinstance(res, dict) or "ok" not in res or "disagreements" not in res:
+        raise GateError(f"«{ref}» — не файл звірки compare_readings.py: {c.get('claim')}")
+    return res
+
+
+def gate(c: dict, base_dir=None):
     """Raise if a claim may not carry its level. Fills read_model /
-    checked_model / checked_kind when they can be read from the other fields."""
+    checked_model / checked_kind when they can be read from the other fields
+    or the comparison file."""
     lvl = c["level"]
     link = str(c.get("link") or "")
     image = str(c.get("image") or "")
@@ -248,8 +273,12 @@ def gate(c: dict):
                             f"друковане видання): {c.get('claim')}")
         c["checked_kind"] = kind
         if kind == "агент":
+            cmp = None
             rm = c.get("read_model") or _model_in_brackets(c.get("read_by"))
             cm = c.get("checked_model") or _model_in_brackets(c.get("checked_by"))
+            if (not rm or not cm) and c.get("compare_file"):
+                cmp = _load_compare(c, base_dir)
+                rm, cm = rm or cmp.get("first_model"), cm or cmp.get("second_model")
             if not rm or not cm:
                 miss = " і ".join(x for x, v in (("read_model", rm), ("checked_model", cm)) if not v)
                 raise GateError(f"Перевірка агентом без моделі ({miss}): незалежність читань не "
@@ -259,6 +288,18 @@ def gate(c: dict):
                 raise GateError(f"Обидва читання зробила та сама модель ({rm} / {cm}) — це не "
                                 f"незалежна перевірка, максимум «ймовірно». Потрібне друге читання "
                                 f"іншою моделлю або людиною: {c.get('claim')}")
+            cmp = cmp or _load_compare(c, base_dir)
+            for mine, theirs, what in ((rm, cmp.get("first_model"), "першого"),
+                                       (cm, cmp.get("second_model"), "другого")):
+                if theirs and model_family(mine) != model_family(theirs):
+                    raise GateError(f"Модель {what} читання в реєстрі ({mine}) не та, що у файлі звірки "
+                                    f"({theirs}): {c.get('claim')}")
+            if cmp.get("disagreements") or cmp.get("uncertain") or cmp.get("missing") or not cmp.get("ok"):
+                n = len(cmp.get("disagreements") or [])
+                raise GateError(f"Файл звірки «{c.get('compare_file')}» не без розбіжностей "
+                                f"(розбіжностей: {n}; з «(?)»: {len(cmp.get('uncertain') or [])}; прочитано "
+                                f"не обома: {len(cmp.get('missing') or [])}) — максимум «ймовірно», "
+                                f"покажіть розбіжності людині: {c.get('claim')}")
     if lvl in ("probable", "hypothesis", "not_found") and not c.get("source"):
         raise GateError(f"Потрібне джерело (де шукали / на чому тримається): {c.get('claim')}")
 
@@ -411,7 +452,7 @@ def add(path, claims, allow_duplicates=False):
             errors.append(f"Без тексту твердження: {c}")
             continue
         try:
-            gate(c)
+            gate(c, os.path.dirname(os.path.abspath(path)))
         except GateError as e:
             errors.append(str(e))
     if errors:
@@ -470,7 +511,7 @@ def set_level(path, cid, level, checked_by, extra=None):
     for k, v in (extra or {}).items():
         if v is not None:
             c[k] = v
-    gate(c)
+    gate(c, os.path.dirname(os.path.abspath(path)))
     _write_row(ws, row, c, cmap)
     _paint(ws, row, level, cmap)
     wb.save(path)
@@ -479,7 +520,7 @@ def set_level(path, cid, level, checked_by, extra=None):
 
 # fields the gate looks at: changing one of them re-checks the row strictly
 GATE_FIELDS = {"level", "image", "link", "read_by", "read_model", "checked_by", "checked_model",
-               "checked_kind", "source"}
+               "checked_kind", "source", "compare_file"}
 
 
 def update(path, cid, changes: dict):
@@ -497,7 +538,7 @@ def update(path, cid, changes: dict):
     if "checked_by" in changes and str(changes["checked_by"]) != str(old.get("checked_by") or ""):
         c["checked_on"] = dt.date.today().isoformat() if changes["checked_by"] else None
     try:
-        gate(c)
+        gate(c, os.path.dirname(os.path.abspath(path)))
     except GateError as e:
         if GATE_FIELDS & set(changes):
             raise GateError(f"{cid} не змінено: {e}")
@@ -558,7 +599,7 @@ def summary(path):
             print(f"  {r['id']} {r['person']}: {r['claim']}")
 
 
-def _gate_problem(r):
+def _gate_problem(r, base_dir=None):
     """Why a stored row does not pass the gate now, or None."""
     c = dict(r)
     label = str(r.get("level") or "").strip().lower()
@@ -567,7 +608,7 @@ def _gate_problem(r):
     except GateError as e:
         return str(e)
     try:
-        gate(c)
+        gate(c, base_dir)
     except GateError as e:
         return str(e)
     return None
@@ -589,7 +630,7 @@ def done(path) -> int:
             open_items.append(f"{cid} {who} — рівень «{r.get('level')}» не з чотирьох дозволених")
             continue
         if level == "confirmed":
-            why = _gate_problem(r)
+            why = _gate_problem(r, os.path.dirname(os.path.abspath(path)))
             if why:
                 open_items.append(f"{cid} {who} — «підтверджено» без незалежної перевірки: {why}")
         if level == "not_found" and not str(r.get("source") or "").strip():
@@ -641,6 +682,7 @@ def main(argv=None):
     p = sub.add_parser("set"); p.add_argument("file"); p.add_argument("--id", required=True)
     p.add_argument("--level", required=True); p.add_argument("--checked-by")
     p.add_argument("--checked-model"); p.add_argument("--checked-kind"); p.add_argument("--read-model")
+    p.add_argument("--compare-file", help="comparison of the two readings (compare_readings.py --out)")
     p = sub.add_parser("update", help="change any fields of one row; the gate runs again")
     p.add_argument("file"); p.add_argument("--id", required=True)
     for key in KEYS:
@@ -663,7 +705,7 @@ def main(argv=None):
     elif a.cmd == "set":
         set_level(a.file, a.id, a.level, a.checked_by,
                   {"checked_model": a.checked_model, "checked_kind": a.checked_kind,
-                   "read_model": a.read_model})
+                   "read_model": a.read_model, "compare_file": a.compare_file})
     elif a.cmd == "update":
         update(a.file, a.id, {k[2:]: v for k, v in vars(a).items() if k.startswith("u_")})
     elif a.cmd == "done":

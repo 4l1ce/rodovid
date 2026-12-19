@@ -3,7 +3,7 @@ import json
 
 import openpyxl
 
-from conftest import run
+from conftest import make_compare, run
 
 SCAN = "https://www.familysearch.org/ark:/61903/3:1:TEST-SCAN"
 INDEX = "https://www.familysearch.org/ark:/61903/1:1:TEST-IDX"
@@ -11,10 +11,11 @@ INDEX = "https://www.familysearch.org/ark:/61903/1:1:TEST-IDX"
 
 def make(tmp_path):
     f = tmp_path / "led.xlsx"
+    make_compare(tmp_path)
     rows = [
         {"person": "Тихон Шульга", "claim": "син Николая", "source": "книга 1888", "image": "зн. 293",
          "link": SCAN, "level": "confirmed", "read_by": "scan-reader", "read_model": "Alpha",
-         "checked_by": "evidence-verifier", "checked_model": "Beta"},
+         "checked_by": "evidence-verifier", "checked_model": "Beta", "compare_file": "cmp.json"},
         {"person": "Анна Шульга", "claim": "дочка Николая", "source": "індекс FS", "link": INDEX,
          "level": "probable"},
     ]

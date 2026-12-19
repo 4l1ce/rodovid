@@ -93,7 +93,8 @@ look for the script in plugin folders only:
 python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" init  <case>-докази.xlsx
 python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" add   <file> --from claims.json        # list of claims
 python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" set   <file> --id E007 --level confirmed --checked-by "evidence-verifier" \
-                        --read-model <first reader's model> --checked-model <verifier's model>
+                        --read-model <first reader's model> --checked-model <verifier's model> \
+                        --compare-file <case>-звірка-E007.json
 python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" update <file> --id E007 --tree "так, <person ID>"   # any field: --link, --image, …
 python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" summary <file>                           # what still waits for the verifier
 python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" export-md <file>                         # table for the case note
@@ -104,7 +105,8 @@ Claim fields: person, claim, event, date, place, source (archive +
 ф.-оп.-спр. + book), image, link, transcript (verbatim, the record's own
 letters — `scan-transcribe/references/schema.md`, «Spelling»), level,
 reasoning, read_by, read_model, checked_by, checked_model, checked_kind
-(агент / людина / друковане видання), tree. `read_model` and
+(агент / людина / друковане видання), compare_file (the comparison of the
+two readings, `scan-transcribe/scripts/compare_readings.py --out`), tree. `read_model` and
 `checked_model` are the models you passed when starting the readers — not
 what an agent says about itself.
 
@@ -115,8 +117,9 @@ breaks it:
   real image number, not «індекс»), `read_by`, and `checked_by` different
   from `read_by`;
 - a check by an agent needs `read_model` and `checked_model`, and they must
-  be different models; a check by the person or a printed edition
-  (`checked_kind`) needs no model;
+  be different models, and a `compare_file` without disagreements,
+  «(?)» or fields read by only one reader; a check by the person or a
+  printed edition (`checked_kind`) needs no model and no comparison file;
 - unknown level names and unknown claim fields are rejected (nothing is
   added, so a typo cannot drop data);
 - the same person + claim + link as an existing row is refused: change the
