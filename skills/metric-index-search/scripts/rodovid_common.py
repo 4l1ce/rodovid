@@ -32,9 +32,29 @@ _TRANS = str.maketrans({
     "ъ": "", "ь": "", "'": "", "’": "", "ʼ": "", "`": "",
 })
 
+# Latin letters that look like Cyrillic ones and slip into transcriptions
+# («Семeн» with a Latin «e»); folded only inside words that also contain
+# Cyrillic letters, so Latin words (file names, links) are left alone
+_LATIN_UPPER = str.maketrans("ABCEHKMOPTXYI", "АВСЕНКМОРТХУІ")
+_LATIN_LOWER = str.maketrans("aceopxyik", "асеорхуік")
+_CYR_RE = re.compile(r"[А-Яа-яЁёІіЇїЄєҐґѢѣѲѳѴѵ]")
+_WORD_RE = re.compile(r"[^\W\d_]+(?:['’ʼ-][^\W\d_]+)*")
+
+
+def _fold_latin(match):
+    w = match.group(0)
+    if _CYR_RE.search(w) and re.search(r"[A-Za-z]", w):
+        return w.translate(_LATIN_UPPER).translate(_LATIN_LOWER)
+    return w
+
+
 def norm(text: str) -> str:
-    """Lower-case, fold Ukrainian/Russian/pre-reform letters, drop signs."""
-    return str(text).lower().translate(_TRANS)
+    """Lower-case, fold Ukrainian/Russian/pre-reform letters and Latin
+    look-alikes, drop signs."""
+    text = str(text)
+    if re.search(r"[A-Za-z]", text):
+        text = _WORD_RE.sub(_fold_latin, text)
+    return text.lower().translate(_TRANS)
 
 TOKEN_RE = re.compile(r"[A-Za-zА-Яа-яЁёІіЇїЄєҐґѢѣѲѳѴѵ'’ʼ-]+")
 
