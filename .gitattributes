@@ -9,3 +9,4 @@ tools/ export-ignore
 .github/ export-ignore
 requirements-dev.txt export-ignore
 pytest.ini export-ignore
+.gitignore export-ignore
