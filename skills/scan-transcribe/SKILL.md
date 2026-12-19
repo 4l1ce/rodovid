@@ -128,7 +128,11 @@ python3 index_writer.py add  "<file>" --sheet death    --from rows.json
 ```
 
 Rows are JSON objects with the schema's column names; the writer rejects
-unknown columns and rows without `Файл`, and highlights cells with (?).
+unknown columns, rows without `Файл`, dates not written as `YYYY-MM-DD`
+(`YYYY-MM` or `YYYY` when that is all the record gives) and sex other than
+`М` / `Ж`, and highlights cells with (?). A row that is already in the sheet
+is refused: change it with `update` instead of adding it again
+(`--allow-duplicates` only for a real second record).
 After each book, run the QA check from the `metric-index-search` skill
 (`check_transcription.py`) and fix numbering, date and sex/counter
 issues by re-reading the scans, not by editing data to fit.
@@ -136,7 +140,15 @@ issues by re-reading the scans, not by editing data to fit.
 The same writer is used for rows copied from an online index (FamilySearch
 search results): `Файл` = scan link `3:1:` if the scan was opened, else the
 index link `1:1:` or `індекс: <collection>`. When a scan is later opened,
-update the row's `Файл` and fix the transcription from the scan.
+update the row's `Файл` and fix the transcription from the scan:
+
+```
+python3 index_writer.py update "<file>" --sheet birth --church Троицкая --year 1890 \
+        --number 12 --name Афанасий --set '{"Файл": "https://…/ark:/61903/3:1:…"}'
+```
+
+`update` changes exactly one row (found by place, church, year, number and
+part of a name) and refuses when none or several rows match.
 
 ## Reading economy
 
