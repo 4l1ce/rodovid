@@ -83,17 +83,20 @@ reading, however clear the scan looks.
 
 ## Using the script
 
-`scripts/ledger.py` next to this file (locate with
-`find / -name ledger.py -path "*evidence-ledger*" 2>/dev/null | head -1`):
+The script is `${CLAUDE_SKILL_DIR}/scripts/ledger.py` (next to this file).
+If that path does not exist (some hosts do not fill in the placeholder),
+look for the script in plugin folders only:
+`find "$HOME/.claude/plugins" /mnt /sessions -maxdepth 8 -path "*/skills/evidence-ledger/scripts/ledger.py" 2>/dev/null | head -1`
+— never search the whole disk.
 
 ```
-python3 ledger.py init  <case>-докази.xlsx
-python3 ledger.py add   <file> --from claims.json        # list of claims
-python3 ledger.py set   <file> --id E007 --level confirmed --checked-by "evidence-verifier" \
+python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" init  <case>-докази.xlsx
+python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" add   <file> --from claims.json        # list of claims
+python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" set   <file> --id E007 --level confirmed --checked-by "evidence-verifier" \
                         --read-model <first reader's model> --checked-model <verifier's model>
-python3 ledger.py update <file> --id E007 --tree "так, <person ID>"   # any field: --link, --image, …
-python3 ledger.py summary <file>                           # what still waits for the verifier
-python3 ledger.py export-md <file>                         # table for the case note
+python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" update <file> --id E007 --tree "так, <person ID>"   # any field: --link, --image, …
+python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" summary <file>                           # what still waits for the verifier
+python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" export-md <file>                         # table for the case note
 ```
 
 Claim fields: person, claim, event, date, place, source (archive +

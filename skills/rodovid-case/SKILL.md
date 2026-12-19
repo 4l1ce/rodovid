@@ -83,7 +83,8 @@ large unindexed > archive request).
   `families.py`, and `coverage.py` before any "not found").
 - Online indexes (FamilySearch search results): when a family or surname
   has **10 or more** index records, or you are reconstructing sibships, save
-  the hits as rows with `scan-transcribe/scripts/index_writer.py` (schema in
+  the hits as rows with
+  `${CLAUDE_PLUGIN_ROOT}/skills/scan-transcribe/scripts/index_writer.py` (schema in
   `scan-transcribe/references/schema.md`; `Файл` = the scan link `…/3:1:…`,
   or `індекс: <…/1:1:… link>` when only the index was seen) and run
   `families.py` on them — it catches the anomalies a manual reading misses

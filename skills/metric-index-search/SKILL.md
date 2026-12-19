@@ -64,17 +64,20 @@ the handwritten scan (see the `scan-transcribe` skill, «Which model reads»).
 <!-- common-rules:end -->
 
 
-The scripts in `scripts/` (next to this file) read every xlsx in a folder,
+The scripts in `${CLAUDE_SKILL_DIR}/scripts/` (next to this file) read every xlsx in a folder,
 match sheets by name and columns by header, and fold spelling variants:
 Ukrainian/Russian/pre-reform letters (і/и/ы, є/е/ѣ, ь/ъ), surname case
 endings (Третьяк = Третяк = Третьякова), church vs. vernacular given names
 (Иоанн = Іван, Иаков = Яків, Адария = Дарія; list in `given_names.json`)
 and patronymic forms (Николаев/Николаевна → Николай).
 
-Locate the scripts first (plugin paths differ by host):
-`find / -name search_index.py -path "*metric-index-search*" 2>/dev/null | head -1`
-Run them with `python3 <script>` (they import `rodovid_common.py` from the
-same folder), passing the folder or files as arguments. Requires openpyxl.
+Run them as `python3 "${CLAUDE_SKILL_DIR}/scripts/search_index.py" …` (they
+import `rodovid_common.py` from the same folder, so any working directory
+works), passing the folder or files as arguments. Requires openpyxl.
+If that path does not exist (some hosts do not fill in the placeholder),
+look for the script in plugin folders only:
+`find "$HOME/.claude/plugins" /mnt /sessions -maxdepth 8 -path "*/skills/metric-index-search/scripts/search_index.py" 2>/dev/null | head -1`
+— never search the whole disk.
 `--kind` takes народження / шлюби / смерті (also рождения / браки / смерти
 or birth / marriage / death). A wrong path, an old `.xls` file or a missing
 openpyxl gives one line saying what to fix (exit code 2): fix that, do not
@@ -93,7 +96,7 @@ read the workbook some other way.
 
 When the records come from an online index (FamilySearch search results,
 other databases) rather than an existing xlsx, save every relevant hit as
-a row with `scan-transcribe/scripts/index_writer.py` before reasoning about
+a row with `${CLAUDE_PLUGIN_ROOT}/skills/scan-transcribe/scripts/index_writer.py` before reasoning about
 families — one workbook per case is fine (e.g. «Вибли FamilySearch індекс
 Дубинські.xlsx»); years are taken from each record's date. Put in «Файл»
 the scan link (`…/ark:/61903/3:1:…`) when the scan was opened, otherwise

@@ -135,14 +135,17 @@ Apply it to every reading of a handwritten scan, by you or by a sub-agent:
 
 ## Building or extending an index workbook
 
-Use `scripts/index_writer.py` (next to this file; locate it with
-`find / -name index_writer.py 2>/dev/null | head -1`):
+Use `${CLAUDE_SKILL_DIR}/scripts/index_writer.py` (next to this file).
+If that path does not exist (some hosts do not fill in the placeholder),
+look for the script in plugin folders only:
+`find "$HOME/.claude/plugins" /mnt /sessions -maxdepth 8 -path "*/skills/scan-transcribe/scripts/index_writer.py" 2>/dev/null | head -1`
+— never search the whole disk.
 
 ```
-python3 index_writer.py init "<Повіт> <рік> рік метрики.xlsx"
-python3 index_writer.py add  "<file>" --sheet birth    --from rows.json
-python3 index_writer.py add  "<file>" --sheet marriage --from rows.json
-python3 index_writer.py add  "<file>" --sheet death    --from rows.json
+python3 "${CLAUDE_SKILL_DIR}/scripts/index_writer.py" init "<Повіт> <рік> рік метрики.xlsx"
+python3 "${CLAUDE_SKILL_DIR}/scripts/index_writer.py" add  "<file>" --sheet birth    --from rows.json
+python3 "${CLAUDE_SKILL_DIR}/scripts/index_writer.py" add  "<file>" --sheet marriage --from rows.json
+python3 "${CLAUDE_SKILL_DIR}/scripts/index_writer.py" add  "<file>" --sheet death    --from rows.json
 ```
 
 Rows are JSON objects with the schema's column names; the writer rejects
@@ -152,7 +155,7 @@ unknown columns, rows without `Файл`, dates not written as `YYYY-MM-DD`
 is refused: change it with `update` instead of adding it again
 (`--allow-duplicates` only for a real second record).
 After each book, run the QA check from the `metric-index-search` skill
-(`check_transcription.py`) and fix numbering, date and sex/counter
+(`${CLAUDE_PLUGIN_ROOT}/skills/metric-index-search/scripts/check_transcription.py`) and fix numbering, date and sex/counter
 issues by re-reading the scans, not by editing data to fit.
 
 The same writer is used for rows copied from an online index (FamilySearch
@@ -161,7 +164,7 @@ index link `1:1:` or `індекс: <collection>`. When a scan is later opened,
 update the row's `Файл` and fix the transcription from the scan:
 
 ```
-python3 index_writer.py update "<file>" --sheet birth --church Троицкая --year 1890 \
+python3 "${CLAUDE_SKILL_DIR}/scripts/index_writer.py" update "<file>" --sheet birth --church Троицкая --year 1890 \
         --number 12 --name Афанасий --set '{"Файл": "https://…/ark:/61903/3:1:…"}'
 ```
 

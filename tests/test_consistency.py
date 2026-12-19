@@ -44,3 +44,8 @@ def test_no_advice_to_run_readers_in_parallel_in_one_browser():
         glob.glob(os.path.join(ROOT, "skills", "*", "references", "*.md")) + [os.path.join(ROOT, "README.md")]
     hits = [(os.path.relpath(f, ROOT), ph) for f in files for ph in bad_phrases if ph in read(f)]
     assert not hits, hits
+
+
+def test_no_whole_disk_search():
+    for path in SKILLS + glob.glob(os.path.join(ROOT, "agents", "*.md")):
+        assert "find / " not in read(path), path
