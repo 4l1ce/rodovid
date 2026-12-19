@@ -98,6 +98,7 @@ python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" set   <file> --id E007 --level c
 python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" update <file> --id E007 --tree "так, <person ID>"   # any field: --link, --image, …
 python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" summary <file>                           # what still waits for the verifier
 python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" export-md <file>                         # table for the case note
+python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" check <file>                             # the gate over every row
 python3 "${CLAUDE_SKILL_DIR}/scripts/ledger.py" done <file>                              # Definition of done: what is open
 ```
 
@@ -134,8 +135,15 @@ The row goes through the gate again; never edit levels by hand in Excel.
 `done` is run before every final report (`rodovid-case`, Definition of
 done): it prints the open items and exits with 1 while any remain.
 
+`check` runs the gate over every row — after the person edited the xlsx
+by hand, or on a ledger from an older version: a row set to «підтверджено»
+in Excel is not trusted until `check` passes it (exit code 1 otherwise).
+Files from older versions open as they are; the new columns are added on
+the first write, and columns are found by their header, not position.
+
 `summary` lists claims waiting for the verifier, hypotheses already in the
-tree, and probable claims with no link. Put the `export-md` table into the
+tree, probable claims with no link, and «лише індекс» claims whose scan has
+not been opened yet. Put the `export-md` table into the
 case note and attach or save the xlsx next to it.
 
 ## Writing reasoning

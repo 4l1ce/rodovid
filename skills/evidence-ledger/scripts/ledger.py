@@ -9,6 +9,7 @@
   ledger.py update  ledger.xlsx --id E012 --tree "так, LXXX-123" [--link …] [--any-field …]
   ledger.py summary ledger.xlsx
   ledger.py export-md ledger.xlsx > table.md              # for the case note
+  ledger.py check   ledger.xlsx                           # gate over every row (after Excel edits)
   ledger.py done    ledger.xlsx                           # Definition of done: what is open
 
 Claim keys (Ukrainian or English accepted):
@@ -582,7 +583,7 @@ def summary(path):
     people = Counter(r["person"] for r in rows)
     print("За особами: " + "; ".join(f"{p} ({n})" for p, n in people.most_common(15)))
     waiting = [r for r in rows if r["level"] == "ймовірно" and r.get("read_by") and not r.get("checked_by")
-               and (r.get("image") or "/3:1:" in str(r.get("link") or ""))]
+               and not _index_only(r) and (r.get("image") or "/3:1:" in str(r.get("link") or ""))]
     if waiting:
         print("\nЧекають верифікатора (скан прочитав один читач):")
         for r in waiting:
@@ -597,6 +598,42 @@ def summary(path):
         print("\n⚠ «ймовірно» без посилання на скан чи індекс:")
         for r in noimg:
             print(f"  {r['id']} {r['person']}: {r['claim']}")
+    idx = [r for r in rows if _index_only(r)]
+    if idx:
+        print("\nЛише індекс — скан ще не відкривали (щонайбільше «ймовірно»; відкрийте скан і "
+              "`update --link … --image …`):")
+        for r in idx:
+            print(f"  {r['id']} {r['person']}: {r['claim']}  [{r.get('link') or r.get('image')}]")
+    bad = [(r, why) for r in rows for why in [_gate_problem(r, os.path.dirname(os.path.abspath(path)))] if why]
+    if bad:
+        print(f"\n⚠ Не проходять гейт ({len(bad)}) — `ledger.py check` покаже причини.")
+
+
+def _index_only(r) -> bool:
+    """Seen only in an online index: a 1:1: link or «індекс» as the image,
+    and no scan (3:1: link or a real image number)."""
+    link, image = str(r.get("link") or ""), str(r.get("image") or "")
+    if "/3:1:" in link:
+        return False
+    if image and is_scan_image(image) and re.search(r"\d", image):
+        return False
+    return "/1:1:" in link or bool(image and not is_scan_image(image))
+
+
+def check(path) -> int:
+    """Run the gate over every row, e.g. after edits by hand in Excel.
+    Exit code 1 if a row fails."""
+    rows = _rows(path)
+    base = os.path.dirname(os.path.abspath(path))
+    bad = [(r, why) for r in rows for why in [_gate_problem(r, base)] if why]
+    if not bad:
+        print(f"Усі {len(rows)} рядків проходять гейт.")
+        return 0
+    print(f"Не проходять гейт ({len(bad)} з {len(rows)}):")
+    for r, why in bad:
+        print(f"  - {r.get('id')} [{r.get('level')}] {why}")
+    print("Виправте поля (`update --id …`) або понизьте рівень (`update --id … --level ймовірно`).")
+    return 1
 
 
 def _gate_problem(r, base_dir=None):
@@ -690,6 +727,8 @@ def main(argv=None):
             p.add_argument("--" + key.replace("_", "-"), dest="u_" + key, metavar="TEXT")
     p = sub.add_parser("summary"); p.add_argument("file")
     p = sub.add_parser("export-md"); p.add_argument("file")
+    p = sub.add_parser("check", help="run the gate over every row, e.g. after edits in Excel (exit 1 if any fails)")
+    p.add_argument("file")
     p = sub.add_parser("done", help="Definition of done: list what is still open (exit 1 if any)")
     p.add_argument("file")
     a = ap.parse_args(argv)
@@ -708,6 +747,8 @@ def main(argv=None):
                    "read_model": a.read_model, "compare_file": a.compare_file})
     elif a.cmd == "update":
         update(a.file, a.id, {k[2:]: v for k, v in vars(a).items() if k.startswith("u_")})
+    elif a.cmd == "check":
+        raise SystemExit(check(a.file))
     elif a.cmd == "done":
         raise SystemExit(done(a.file))
     elif a.cmd == "summary":
