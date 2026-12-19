@@ -21,7 +21,7 @@ from collections import Counter, defaultdict
 import signal
 
 from rodovid_common import (canon_given, canon_patronymic, iter_records, match_surname,
-                            nominative_given, norm, surname_core, tokens)
+                            nominative_given, norm, same_surname, surname_key, tokens)
 
 from rodovid_common import NAME_CANON
 
@@ -96,9 +96,9 @@ def main(argv=None):
             g, p, s = person_parts(d["Отец"])
             if not g or (args.father and canon_given(g) != canon_given(args.father)):
                 continue
-            key = (pkey(g, p), surname_core(s))
+            key = (pkey(g, p), surname_key(s))
             if d.get("Имя") and rec.year.isdigit():
-                born[(canon_given(str(d["Имя"]).split("(")[0]), canon_given(g), surname_core(s))].add(int(rec.year))
+                born[(canon_given(str(d["Имя"]).split("(")[0]), canon_given(g), surname_key(s))].add(int(rec.year))
             f = fams[key]
             f["names"][f"{g} {p} {s}".strip()] += 1
             rank = str(d.get("Звание отца") or "").strip()
@@ -131,7 +131,7 @@ def main(argv=None):
         caps = [t for t in tokens(UNCERTAIN_RE.sub("", father_part)) if t[:1].isupper()]
         if len(caps) < 2:
             continue
-        surname = surname_core(caps[-1])
+        surname = caps[-1]
         # 'Козака Михаила Спиридонова Третьяка' -> given, patronymic, surname;
         # 'Козака Якова Третяка' -> given, surname (caps[-3] is then a rank word)
         if len(caps) >= 3 and nominative_given(caps[-3]) in KNOWN_NAMES:
@@ -140,7 +140,7 @@ def main(argv=None):
             fgiven, fpatr = nominative_given(caps[-2]), ""
         for key, f in fams.items():
             kgiven, kpatr = key[0].split("|")
-            if key[1] != surname or kgiven != fgiven:
+            if not same_surname(surname, key[1]) or kgiven != fgiven:
                 continue
             if fpatr and kpatr and fpatr != kpatr:
                 continue

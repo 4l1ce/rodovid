@@ -41,18 +41,88 @@ TOKEN_RE = re.compile(r"[A-Za-zА-Яа-яЁёІіЇїЄєҐґѢѣѲѳѴѵ'’ʼ-
 def tokens(text: str) -> list[str]:
     return TOKEN_RE.findall(str(text))
 
-# Endings stripped to get a comparable surname core. Longest first.
-_SURNAME_ENDINGS = sorted([
-    "ихи", "иха", "ова", "ева", "ина", "ая", "ий", "ой", "ов", "ев", "ин",
-    "ого", "ого", "ему", "а", "я", "у",
-], key=len, reverse=True)
+# ---------------------------------------------------------------- surnames
+# Surnames in the books appear in every case and as wives' and widows' forms:
+# Шульга / Шульги / Шульге, Саенко / Саенка / Саенку, Бугай / Бугая / Бугаю,
+# Третьяк / Третьякова / Третьячиха, Мисюра / Мисюрина, Лысый / Лысая.
+# Instead of cutting one ending, every word gets the set of nominative forms
+# it can be a case form of (by declension type); two words are the same
+# surname when these sets meet. Derivational suffixes (-енко, -ин, -ов added
+# to another surname) are never undone here, so Малый ≠ Малина and
+# Дубина ≠ Дубов in exact mode; prefix and fuzzy modes find those as leads.
+
+# consonant alternations before -иха and in Ukrainian dative/locative:
+# Третьячиха ← Третьяк, Шульжиха ← Шульга, Шульзі ← Шульга
+_ALT_BACK = {"ч": "к", "ж": "г", "ш": "х", "з": "г", "ц": "к", "с": "х"}
+
+# (ending of the word, endings of the nominative forms it may come from,
+#  apply alternation); "" = the bare stem (consonant type)
+_SURNAME_RULES = [
+    # noun type -а/-я: Шульга, Мисюра
+    ("и", ("а", "я"), True), ("е", ("а", "я", "", "о"), False), ("у", ("а", "", "о"), False),
+    ("ю", ("я", "", "й"), False), ("ой", ("а", "я"), False), ("ою", ("а", "я"), False),
+    ("ей", ("я", "а"), False), ("ею", ("я", "а"), False),
+    # consonant, -й, -ь and -о types: Третьяк, Бугай, Коваль, Саенко
+    ("а", ("", "о", "ий"), False), ("я", ("", "й"), False), ("ом", ("", "о"), False),
+    ("ем", ("", "й"), False), ("ови", ("", "о"), False), ("еви", ("", "й"), False),
+    # wives / genitive of -ов, -ев, -ин: Третьякова, Ковалева, Мисюрина, Малина
+    ("ова", ("", "ов", "о"), False), ("ева", ("", "й", "ев"), False),
+    ("овой", ("", "ов", "о"), False), ("овою", ("", "ов"), False), ("ову", ("ов", ""), False),
+    ("овим", ("ов",), False), ("евой", ("", "й", "ев"), False), ("еву", ("ев", "й"), False),
+    ("евим", ("ев",), False),
+    ("ина", ("ин", "а", "я"), False), ("иной", ("ин", "а", "я"), False),
+    ("иною", ("ин", "а"), False), ("ину", ("ин", "а"), False), ("иним", ("ин",), False),
+    # widows: Морозиха, Бугаиха, Шульжиха, Третьячиха
+    ("иха", ("", "й", "а", "о"), True), ("ихи", ("", "й", "а", "о"), True),
+    ("ихе", ("", "й", "а", "о"), True), ("иху", ("", "й", "а", "о"), True),
+    ("ихой", ("", "й", "а", "о"), True),
+    # adjective type: Лысый / Лысой / Лысая / Лысого / Лысому
+    ("ий", ("ий", "ой"), False), ("ой", ("ий", "ой"), False), ("ая", ("ий", "ой"), False),
+    ("яя", ("ий",), False), ("ого", ("ий", "ой"), False), ("его", ("ий",), False),
+    ("ому", ("ий", "ой"), False), ("ему", ("ий",), False), ("им", ("ий", "ой"), False),
+    ("ую", ("ий", "ой"), False),
+]
+
+
+def surname_lemmas(word: str) -> set:
+    """All nominative forms (normalised) that `word` can be a case form of,
+    including the word itself: 'Шульги' -> {'шулги', 'шулга', 'шулгя'}."""
+    w = norm(word).strip("-")
+    out = {w}
+    for ending, bases, alt in _SURNAME_RULES:
+        if not w.endswith(ending) or len(w) - len(ending) < 2:
+            continue
+        stem = w[: len(w) - len(ending)]
+        stems = [stem]
+        if alt and stem[-1] in _ALT_BACK:
+            stems.append(stem[:-1] + _ALT_BACK[stem[-1]])
+        for st in stems:
+            for b in bases:
+                out.add(st + b)
+    return out
+
+
+def same_surname(a: str, b: str) -> bool:
+    """True when two written forms can be the same surname (exact mode)."""
+    if not a or not b:
+        return False
+    return bool(surname_lemmas(a) & surname_lemmas(b))
+
+
+def surname_key(tok: str) -> str:
+    """Grouping key for a surname written in the nominative (father's cell)."""
+    return norm(tok).strip("-")
+
 
 def surname_core(tok: str) -> str:
+    """Stem used by prefix mode: the nominative without its final vowel or -й
+    ('Бугай' -> 'буга', 'Шульга' -> 'шулг', 'Третьяк' -> 'третяк')."""
     t = norm(tok).strip("-")
-    for end in _SURNAME_ENDINGS:
+    for end in ("ий", "ой", "а", "я", "о", "й"):
         if t.endswith(end) and len(t) - len(end) >= 3:
             return t[: -len(end)]
     return t
+
 
 # ---------------------------------------------------------------- months
 _MONTH_FORMS = [
@@ -178,29 +248,41 @@ def match_surname(cell: str, query: str, mode: str = "fuzzy",
                   threshold: float = 0.82, same_start: bool = True) -> Match | None:
     """Best surname match of `query` among tokens of `cell`.
 
-    exact  – same core after normalising (Третьяк = Третяк = Третьякова)
-    prefix – core starts with the query core (Бугай -> Бугаенко)
+    exact  – the same surname in any case or as a wife's/widow's form
+             (Шульга = Шульги = Шульжиха, Третьяк = Третяка = Третьякова);
+             a different surname that only shares a stem is never exact
+             (Малый ≠ Малина, Дубина ≠ Дубов)
+    prefix – exact, or the word starts with the query stem (Бугай -> Бугаенко)
     fuzzy  – exact, prefix, or difflib ratio >= threshold (Грушак ~ Грушач);
              by default the first letter must agree (Грушак !~ Ушакова)
+    Only exact matches get score 1.0.
     """
+    qlemmas = surname_lemmas(query)
+    qbase = norm(query).strip("-")
     qcore = surname_core(query)
     best = None
     for tok in tokens(cell):
         if len(tok) < 3:
             continue
-        core = surname_core(tok)
-        if core == qcore:
+        tlemmas = surname_lemmas(tok)
+        if qlemmas & tlemmas:
             return Match(tok, 1.0, "exact")
-        if mode in ("prefix", "fuzzy") and len(qcore) >= 4 and core.startswith(qcore):
+        cand = None
+        if mode in ("prefix", "fuzzy") and len(qcore) >= 4 and any(
+                t.startswith(qcore) for t in tlemmas):
             cand = Match(tok, 0.95, "prefix")
-        elif mode == "fuzzy" and (not same_start or core[:1] == qcore[:1]):
-            ratio = difflib.SequenceMatcher(None, core, qcore).ratio()
-            cand = Match(tok, round(ratio, 2), "fuzzy") if ratio >= threshold else None
-        else:
-            cand = None
+        elif mode == "fuzzy":
+            ratio = 0.0
+            for t in tlemmas:
+                if same_start and t[:1] != qbase[:1]:
+                    continue
+                ratio = max(ratio, difflib.SequenceMatcher(None, t, qbase).ratio())
+            if ratio >= threshold:
+                cand = Match(tok, min(round(ratio, 2), 0.99), "fuzzy")
         if cand and (best is None or cand.score > best.score):
             best = cand
     return best
+
 
 def has_given(cell: str, given: str) -> bool:
     key = canon_given(given)
