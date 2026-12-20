@@ -25,9 +25,13 @@ Gate for `confirmed`:
     is not a scan);
   * read_by is filled in;
   * checked_by is filled in and differs from read_by — the person who read the
-    scan cannot be the one who confirms it.
+    scan cannot be the one who confirms it;
+  * checked_by does not say the check was not blind or «не незалежне» (both
+    readings by the same model).
 If the gate fails, the claim is refused with the reason; record it as
 `probable` and run the verifier.
+
+Short FamilySearch links in link (1:1:XXXX-XXX, 3:1:XXXX-…) are made full.
 
 Colours: confirmed E2EFDA, probable FFF2CC, hypothesis FCE4D6, not_found F4CCCC.
 """
@@ -37,6 +41,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import sys
 from collections import Counter
 
@@ -66,9 +71,13 @@ ALIASES = {"підтверджено": "confirmed", "доведено": "confirm
 LABEL_TO_LEVEL = {v[0]: k for k, v in LEVELS.items()}
 SHEET = "Докази"
 # a check that saw the index or the earlier reading cannot confirm
-NOT_BLIND = __import__("re").compile(
+NOT_BLIND = re.compile(
     r"не\s*сліп|не\s*слеп|not\s*blind|бачив\s*індекс|бачила\s*індекс|saw\s*the\s*index|"
-    r"знав\s*попереднє|знала\s*попереднє", __import__("re").I)
+    r"знав\s*попереднє|знала\s*попереднє", re.I)
+# two readings by the same model agree, but do not confirm
+NOT_INDEPENDENT = re.compile(r"не\s*незалежн|not\s*independent", re.I)
+# agent files write links short (1:1:XXXX-XXX, 3:1:XXXX-…); the gate looks for "/1:1:" and "/3:1:"
+SHORT_LINK = re.compile(r"(?<![\w/:])(?=[13]:1:\w)")
 
 
 class GateError(SystemExit):
@@ -105,6 +114,10 @@ def gate(c: dict):
         if NOT_BLIND.search(str(c["checked_by"])):
             raise GateError(f"Перевірка не сліпа («{c['checked_by']}») — максимум «ймовірно»: "
                             f"{c.get('claim')}")
+        if NOT_INDEPENDENT.search(str(c["checked_by"])):
+            raise GateError(f"Друге читання не незалежне («{c['checked_by']}») — максимум «ймовірно», "
+                            "доки вирішальні слова не звірить зі сканом людина або не прочитає інша модель; тоді замініть "
+                            f"позначку через --checked-by: {c.get('claim')}")
     if lvl in ("probable", "hypothesis", "not_found") and not c.get("source"):
         raise GateError(f"Потрібне джерело (де шукали / на чому тримається): {c.get('claim')}")
 
@@ -124,9 +137,10 @@ def init(path):
     legend = wb.create_sheet("Легенда")
     legend.append(["Рівень", "Коли ставити"])
     rules = [
-        ("підтверджено", "Прочитано на скані першоджерела; прочитання незалежно перевірив "
-                         "інший читач (evidence-verifier або людина). Без цього — «ймовірно»."),
-        ("ймовірно", "Скан прочитав один читач, або є невпевнене слово (?), або тотожність "
+        ("підтверджено", "Прочитано на скані першоджерела; вирішальні слова наосліп перечитала "
+                         "інша модель (evidence-verifier) або звірила зі сканом людина. "
+                         "Без цього — «ймовірно»."),
+        ("ймовірно", "Скан прочитав один читач або двічі та сама модель, або є невпевнене слово (?), або тотожність "
                      "особи спирається на кілька незалежних непрямих збігів. Лише індекс — "
                      "максимум «ймовірно»."),
         ("гіпотеза", "Висновок методом виключення, за одним збігом або коли записи "
@@ -145,6 +159,8 @@ def init(path):
 def _norm_claim(obj):
     out = {UA_KEYS.get(k.lower(), k.lower()): v for k, v in obj.items()}
     out["level"] = canon_level(out.get("level", "hypothesis"))
+    if out.get("link"):
+        out["link"] = SHORT_LINK.sub("https://www.familysearch.org/ark:/61903/", str(out["link"]))
     out.setdefault("checked_on", dt.date.today().isoformat())
     return out
 
@@ -227,28 +243,33 @@ def _rows(path):
     return out
 
 
+def _print_rows(title, rows, with_ref=False):
+    if not rows:
+        return
+    print(f"\n{title}:")
+    for r in rows:
+        ref = f"  [{r.get('image') or r.get('link')}]" if with_ref else ""
+        print(f"  {r['id']} {r['person']}: {r['claim']}{ref}")
+
+
 def summary(path):
     rows = _rows(path)
     lv = Counter(r["level"] for r in rows)
     print(f"Тверджень: {len(rows)} — " + ", ".join(f"{k}: {v}" for k, v in lv.items()))
     people = Counter(r["person"] for r in rows)
     print("За особами: " + "; ".join(f"{p} ({n})" for p, n in people.most_common(15)))
-    waiting = [r for r in rows if r["level"] == "ймовірно" and r.get("read_by") and not r.get("checked_by")
-               and (r.get("image") or "/3:1:" in str(r.get("link") or ""))]
-    if waiting:
-        print("\nЧекають верифікатора (скан прочитав один читач):")
-        for r in waiting:
-            print(f"  {r['id']} {r['person']}: {r['claim']}  [{r.get('image') or r.get('link')}]")
-    weak = [r for r in rows if r["level"] == "гіпотеза" and str(r.get("tree") or "").lower() not in ("", "ні", "no")]
-    if weak:
-        print("\n⚠ Гіпотези, внесені в дерево — переконатися, що позначені як гіпотеза:")
-        for r in weak:
-            print(f"  {r['id']} {r['person']}: {r['claim']}")
-    noimg = [r for r in rows if r["level"] == "ймовірно" and not (r.get("image") or r.get("link"))]
-    if noimg:
-        print("\n⚠ «ймовірно» без посилання на скан чи індекс:")
-        for r in noimg:
-            print(f"  {r['id']} {r['person']}: {r['claim']}")
+    probable = [r for r in rows if r["level"] == "ймовірно"]
+    _print_rows("Чекають верифікатора (скан прочитав один читач)",
+                [r for r in probable if r.get("read_by") and not r.get("checked_by")
+                 and (r.get("image") or "/3:1:" in str(r.get("link") or ""))], with_ref=True)
+    _print_rows("Чекають звірки людиною (обидва читання — тією самою моделлю)",
+                [r for r in probable if NOT_INDEPENDENT.search(str(r.get("checked_by") or ""))],
+                with_ref=True)
+    _print_rows("⚠ Гіпотези, внесені в дерево — переконатися, що позначені як гіпотеза",
+                [r for r in rows if r["level"] == "гіпотеза"
+                 and str(r.get("tree") or "").lower() not in ("", "ні", "no")])
+    _print_rows("⚠ «ймовірно» без посилання на скан чи індекс",
+                [r for r in probable if not (r.get("image") or r.get("link"))])
 
 
 def export_md(path):

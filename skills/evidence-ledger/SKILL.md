@@ -31,16 +31,17 @@ metadata:
   not open may belong to the person or to another chat — leave them open.
 - **One reader per browser.** At most one agent works in a given browser at
   a time — you or one sub-agent. Several agents in one Chrome caused repeated
-  disconnects. Read long ranges as sequential blocks with a checkpoint list
+  disconnects. Read long ranges as sequential blocks, each with a notes file
   (images done / not done / only partly legible). Parallel sub-agents are
   fine only for sources that need no browser (Commons PDFs, attached files,
   xlsx indexes). While a sub-agent works in the browser, tell the person not
   to use FamilySearch there; if they mention another research chat running in
   the same browser, warn that both will be slower and may disconnect.
 - **Levels.** Only підтверджено / ймовірно / гіпотеза / не знайдено.
-  «Підтверджено» needs a blind second reading (evidence-verifier or the
-  person). One reading, however clear, is at most «ймовірно» — in reports
-  and in proposals for the tree alike.
+  «Підтверджено» needs a blind second reading by a different model than the
+  first (evidence-verifier), or by the person. One reading, however clear,
+  or two by the same model, is at most «ймовірно» — in reports and in
+  proposals for the tree alike.
 
 
 Every claim about a person ("X is the son of Y", "born ~1821", "died
@@ -53,8 +54,8 @@ not enough.
 
 | Level | Colour | Use when |
 |---|---|---|
-| `confirmed` · підтверджено | green E2EFDA | Read on the original scan **and** independently re-read by someone other than the first reader (evidence-verifier agent or the person) |
-| `probable` · ймовірно | yellow FFF2CC | Scan read by one reader; or a key word is uncertain (?); or identity rests on several independent indirect matches; or **index only** (ceiling for index-only claims) |
+| `confirmed` · підтверджено | green E2EFDA | Read on the original scan **and** independently re-read: blind, by a different model than the first (evidence-verifier agent), or the person compared the transcription with the scan and agreed |
+| `probable` · ймовірно | yellow FFF2CC | Scan read by one reader, or twice by the same model; or a key word is uncertain (?); or identity rests on several independent indirect matches; or **index only** (ceiling for index-only claims) |
 | `hypothesis` · гіпотеза | orange FCE4D6 | Inference by elimination or from a single match; **records that contradict each other** (state both in the reasoning) |
 | `not_found` · не знайдено | red F4CCCC | Searched and not found — state where, and whether that source is complete |
 
@@ -65,9 +66,13 @@ reasoning; an unknown with no record is `not_found` with the list of places
 searched.
 
 A claim read on a scan by one agent stays `probable` until the verifier
-re-reads it blind. If the verifier cannot run in this session, say so in
-the report and leave the claim at `probable` — never upgrade on a single
-reading, however clear the scan looks.
+re-reads it blind on a different model, or the person compares the
+transcription of the decisive words with the scan and agrees. When the
+verifier ran on the same model as the first reader and agreed, the claim
+stays `probable` with `checked_by` «друге читання: Opus, не незалежне» (name
+the model that read; the script recognises «не незалежне»). If the verifier
+cannot run in this session, say so in the report and leave the claim at
+`probable` — never upgrade on a single reading, however clear the scan looks.
 
 ## Using the script
 
@@ -90,13 +95,14 @@ The script enforces the gate and refuses the whole batch when any claim
 breaks it:
 - `confirmed` needs a scan (image, or a FamilySearch `3:1:` link — a `1:1:`
   index link is not a scan), `read_by`, and `checked_by` different from
-  `read_by`;
+  `read_by` that does not say the check was not blind or «не незалежне»;
 - unknown level names are rejected;
 - every non-confirmed claim needs a source.
 
-`summary` lists claims waiting for the verifier, hypotheses already in the
-tree, and probable claims with no link. Put the `export-md` table into the
-case note and attach or save the xlsx next to it.
+`summary` lists claims waiting for the verifier, claims waiting for the
+person (both readings by the same model), hypotheses already in the tree, and
+probable claims with no link. Put the `export-md` table into the case note
+and attach or save the xlsx next to it.
 
 ## Writing reasoning
 

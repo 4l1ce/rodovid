@@ -2,9 +2,10 @@
 
 ## Script and orthography
 - Pre-1918 Russian: ѣ (=е), і (=и before vowels), ъ at word end, ѳ (=ф),
-  ѵ (=и). Transcribe names in modern Russian spelling unless the person
-  asks for exact letters; keep the original word in Примечания when the
-  spelling itself matters (Третяк vs Третьяк).
+  ѵ (=и). In transcriptions, notes and reports keep the letters of the
+  record. Only in index workbooks write names in modern Russian spelling,
+  unless the person asks for exact letters; keep the original word in
+  Примечания when the spelling itself matters (Третяк vs Третьяк).
 - 18th-century hands: titlo abbreviations (сн҃ъ = сынъ, дщ҃и = дщерь,
   іѡаннъ), superscript letters (о҃, вдова → "вдва"), Cyrillic numerals
   (а=1, в=2, г=3, д=4, є=5, ѕ=6, з=7, и=8, ѳ=9, і=10, к=20, л=30, м=40,

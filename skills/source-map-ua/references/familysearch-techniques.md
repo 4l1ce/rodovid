@@ -38,9 +38,8 @@ image number field) and pressing the page's own buttons (e.g. «Следующи
 - Film viewer: `https://www.familysearch.org/search/film/<DGS>?i=<n-1>`;
   the image-number field accepts a number + Enter; next/previous buttons
   step through images. Zoom with the viewer and screenshot regions.
-- Split long ranges across several reader agents (e.g. 121–220, 221–320)
-  and record exactly which images each one finished; browser
-  connections drop.
+- Long ranges are read by `scan-reader`, a new agent for each block; block
+  sizes and navigation rules are in that agent.
 
 ## Catalog work
 - `https://www.familysearch.org/search/catalog/<ID>` → list every item

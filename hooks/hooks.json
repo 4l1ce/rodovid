@@ -1,0 +1,17 @@
+{
+  "description": "Reminds the session and the reading agents to hand work over before their context grows",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "mcp__claude-in-chrome__computer|mcp__claude-in-chrome__browser_batch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/screenshot_reminder.py\" 2>/dev/null || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

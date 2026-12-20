@@ -38,6 +38,7 @@ the books) so that every script can read any year.
   workbook name or Примечания). For rows taken from an online index
   without opening the scan: the index link `…/ark:/61903/1:1:…` or
   `індекс: <collection>` — the scripts then label the row «лише індекс».
+  `index_writer.py` makes short links (`1:1:XXXX-XXX`, `3:1:XXXX-…`) full.
 - Online-index workbooks may hold many years in one file; the scripts take
   each record's year from its date column.
 - `Примечания`: why a reading was chosen ("фамилия подтверждается

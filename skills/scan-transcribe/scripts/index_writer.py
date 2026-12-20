@@ -9,12 +9,14 @@ Rows are JSON objects keyed by the column names below (Russian, as in the
 books). Unknown keys are rejected so a typo cannot silently drop data.
 Uncertain readings stay in the text with "(?)"; illegible parts are written
 as "[неразборчиво]"; the reasoning goes to «Примечания».
+Short FamilySearch links in «Файл» (1:1:XXXX-XXX, 3:1:XXXX-…) are made full.
 """
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import re
 import sys
 
 from openpyxl import Workbook, load_workbook
@@ -33,6 +35,12 @@ SCHEMA = {
                          "Причина смерти", "Файл", "Примечания"]),
 }
 UNCERTAIN_FILL = PatternFill("solid", fgColor="FFF2CC")
+# index-searcher writes links short; the other scripts look for "/1:1:" and "/3:1:"
+SHORT_LINK = re.compile(r"(?<![\w/:])(?=[13]:1:\w)")
+
+
+def full_links(text):
+    return SHORT_LINK.sub("https://www.familysearch.org/ark:/61903/", str(text))
 
 
 def init(path):
@@ -60,6 +68,7 @@ def add(path, kind, rows):
             raise SystemExit(f"Невідомі стовпчики {sorted(bad)}; дозволено: {cols}")
         if not r.get("Файл"):
             raise SystemExit(f"Кожен запис має посилатися на знімок («Файл»): {r}")
+        r = {**r, "Файл": full_links(r["Файл"])}
         ws.append([r.get(c) for c in cols])
         for cell in ws[ws.max_row]:
             if cell.value and ("(?)" in str(cell.value) or "неразборчиво" in str(cell.value)):
