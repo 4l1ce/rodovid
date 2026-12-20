@@ -20,6 +20,12 @@ import sys
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
+for _stream in (sys.stdout, sys.stderr):
+    try:  # a Windows console defaults to cp1252, which cannot print Cyrillic
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 SCHEMA = {
     "birth": ("Рождения", ["Город/Село", "Церковь", "№ (м)", "№ (ж)", "Дата рождения", "Месяц",
                            "День рожд.", "День крещ.", "Имя", "Пол", "Звание отца", "Отец", "Мать",
