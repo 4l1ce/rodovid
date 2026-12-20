@@ -139,8 +139,8 @@ case the project had been about to order (ЦДІАК 51-3-2422).
 - Public JSON for batch checks, no login:
   `/api/catalog/<archive>/<fond>/<опис>/<case>` (field `online_copies`).
   It is a public catalog, not a site's internal endpoint — read it with
-  WebFetch, never with the person's browser session. Pause ~2 s between
-  requests; after ~60 in a row it answers 429.
+  WebFetch or, for a batch, one `curl` loop, never with the person's browser
+  session. Pause ~2 s between requests; after ~60 in a row it answers 429.
 - Limits — do not draw conclusions from them:
   - **No online copy listed ≠ not online.** Several ДАЧО cases on
     FamilySearch (e.g. 132-2-113, 132-2-60) show no copy there; the ДАЧО
