@@ -43,6 +43,12 @@ from collections import Counter
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
+for _stream in (sys.stdout, sys.stderr):
+    try:  # a Windows console defaults to cp1252, which cannot print Cyrillic
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 COLUMNS = [
     ("id", "ID", 7), ("person", "Особа", 26), ("claim", "Твердження", 44),
     ("event", "Подія", 12), ("date", "Дата", 12), ("place", "Місце / парафія", 20),

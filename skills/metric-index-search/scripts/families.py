@@ -18,14 +18,11 @@ import re
 import sys
 from collections import Counter, defaultdict
 
-import signal
-
 from rodovid_common import (canon_given, canon_patronymic, iter_records, match_surname,
                             nominative_given, norm, surname_core, tokens)
 
 from rodovid_common import NAME_CANON
 
-signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 KNOWN_NAMES = set(NAME_CANON.values())
 
 PLACE_RE = re.compile(r"\b(г\.|гор\.|города|села|с\.|деревни|хутора|из|уезда|губернии)\s+\S+", re.I)
