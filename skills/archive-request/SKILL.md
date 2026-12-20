@@ -7,6 +7,7 @@ metadata:
 
 # Archive request (запит до архіву)
 
+<!-- common-rules:start — generated from tools/common-rules.md by tools/sync_common.py; edit the source, not this copy -->
 ## Common rules (all rodovid-agent skills)
 
 - **Language.** Talk to the person in the language they use in this
@@ -37,10 +38,21 @@ metadata:
   xlsx indexes). While a sub-agent works in the browser, tell the person not
   to use FamilySearch there; if they mention another research chat running in
   the same browser, warn that both will be slower and may disconnect.
+- **Models.** A handwritten record a conclusion rests on is read by two
+  different models: the first reading by the model that
+  `scan-transcribe/references/model-choice.md` names as first reader, the
+  blind second reading by the model it names as second reader. The agents
+  have `model: inherit` and would otherwise run on this conversation's
+  model, so pass the model explicitly every time you start `scan-reader` or
+  `evidence-verifier`, and write the model you passed (not what the agent
+  says about itself) into the ledger as `read_model` / `checked_model`. If
+  another model cannot be started here, say so: a second reading by the
+  same model is «не незалежне», and the claim stays at most «ймовірно».
 - **Levels.** Only підтверджено / ймовірно / гіпотеза / не знайдено.
   «Підтверджено» needs a blind second reading (evidence-verifier or the
   person). One reading, however clear, is at most «ймовірно» — in reports
   and in proposals for the tree alike.
+<!-- common-rules:end -->
 
 
 Archives answer precise requests faster and cheaper. Build the request
@@ -52,13 +64,20 @@ from the source map and the ledger, not from scratch.
   today (check border changes); ЦДІАК for 18th-century Hetmanate records,
   ЦДІАЛ for Galicia. Address the request to that archive, not to ДАЧО by
   default.
-- Exact cases if known: ф.-оп.-спр., years, арк. (from the source map).
+- Exact cases if known: ф.-оп.-спр., years, арк. — take the list from the
+  source map, not from memory:
+  `python3 "${CLAUDE_PLUGIN_ROOT}/skills/source-map-ua/scripts/sourcemap.py" archive-request <case>-карта-джерел.xlsx --older-than 7`.
+  It lists every case with the status «онлайн немає → запит» and the dates
+  of its three checks, and exits with 1 when a check is older than the
+  limit.
 - Otherwise the question: person, estate, place (village, parish,
   povit, governorate as named then), years, record types wanted.
 - What is already known and checked (so the archive does not repeat it).
 - **Is each case really offline?** Just before the request is final, check
   every case in it again on FamilySearch, Duck Inspector and the archive's
-  own scans (`source-map-ua`). Drafts have carried cases that were already
+  own scans (`source-map-ua`), and record the new dates (`sourcemap.py
+  update <file> --ref … --fs-checked … --duck-checked … --archive-checked …`).
+  Drafts have carried cases that were already
   online (ЦДІАК 51-3-2422) or covered another place (ДАЧО 132-2-264, 152-1-154
   — not Borzna). For a case online only in part (e.g. a revision with the
   town's section cut off), ask where the rest is kept instead of ordering

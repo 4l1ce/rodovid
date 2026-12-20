@@ -7,6 +7,7 @@ metadata:
 
 # Updating the FamilySearch tree
 
+<!-- common-rules:start — generated from tools/common-rules.md by tools/sync_common.py; edit the source, not this copy -->
 ## Common rules (all rodovid-agent skills)
 
 - **Language.** Talk to the person in the language they use in this
@@ -37,10 +38,21 @@ metadata:
   xlsx indexes). While a sub-agent works in the browser, tell the person not
   to use FamilySearch there; if they mention another research chat running in
   the same browser, warn that both will be slower and may disconnect.
+- **Models.** A handwritten record a conclusion rests on is read by two
+  different models: the first reading by the model that
+  `scan-transcribe/references/model-choice.md` names as first reader, the
+  blind second reading by the model it names as second reader. The agents
+  have `model: inherit` and would otherwise run on this conversation's
+  model, so pass the model explicitly every time you start `scan-reader` or
+  `evidence-verifier`, and write the model you passed (not what the agent
+  says about itself) into the ledger as `read_model` / `checked_model`. If
+  another model cannot be started here, say so: a second reading by the
+  same model is «не незалежне», and the claim stays at most «ймовірно».
 - **Levels.** Only підтверджено / ймовірно / гіпотеза / не знайдено.
   «Підтверджено» needs a blind second reading (evidence-verifier or the
   person). One reading, however clear, is at most «ймовірно» — in reports
   and in proposals for the tree alike.
+<!-- common-rules:end -->
 
 
 The tree is shared and public-facing; an error there spreads to other
@@ -105,7 +117,8 @@ Useful paths (details in `source-map-ua/references/familysearch-techniques.md`):
    click its link: it must show the record (right image, right entry).
    Check that dates and the reason text were saved.
 2. Report person IDs created or changed, sources attached, and update the
-   ledger's "У дереві" column. If something failed midway, list exactly
+   ledger's "У дереві" column (`python3 "${CLAUDE_PLUGIN_ROOT}/skills/evidence-ledger/scripts/ledger.py" update <file> --id E007 --tree
+   "так, <person ID>"`; for a hypothesis write the mark too: «так, гіпотеза»). If something failed midway, list exactly
    what was saved and what was not.
 
 ## Auditing existing sources

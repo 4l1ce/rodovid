@@ -1,0 +1,3 @@
+# Only for running the test suite; the plugin itself needs Python 3.9+ and openpyxl.
+openpyxl>=3.0
+pytest>=7

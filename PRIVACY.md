@@ -1,6 +1,6 @@
 # Privacy Policy — rodovid-agent
 
-Last updated: 2026-11-12
+Last updated: 2026-12-19
 
 rodovid-agent is a Claude plugin made of skills, agents and local Python
 scripts. It has no server, no telemetry and no account of its own. The
@@ -21,9 +21,12 @@ Living people are not researched, and are not added to shared family trees.
 ## Where data is stored
 
 Only in files on the user's own machine or in the user's project: xlsx
-indexes and the evidence ledger, markdown case notes, and request drafts.
-The user can delete these files at any time. The plugin keeps no other
-copy.
+indexes (including household lists, sheet «Двори»), the evidence ledger,
+the source map (xlsx), the reading agents' notes files (markdown: what was
+read on which image, by which model — the reading log is built from them),
+comparison files of two readings (JSON), markdown case notes, and request
+drafts. The user can delete these files at any time. The plugin keeps no
+other copy, and its scripts make no network connections.
 
 ## External services
 

@@ -11,10 +11,12 @@ metadata:
 ## Which model
 
 Index workbooks are typed text: the scripts do the search, and a sub-agent
-that only runs them and lists rows may be started on Sonnet. Use Fable and
-Opus only when a row has to be checked against the handwritten scan (see
-the `scan-transcribe` skill, «Which model reads»).
+that only runs them and lists rows may be started on the model that
+`scan-transcribe/references/model-choice.md` names for typed text. The
+handwriting readers are needed only when a row has to be checked against
+the handwritten scan (see the `scan-transcribe` skill, «Which model reads»).
 
+<!-- common-rules:start — generated from tools/common-rules.md by tools/sync_common.py; edit the source, not this copy -->
 ## Common rules (all rodovid-agent skills)
 
 - **Language.** Talk to the person in the language they use in this
@@ -45,38 +47,61 @@ the `scan-transcribe` skill, «Which model reads»).
   xlsx indexes). While a sub-agent works in the browser, tell the person not
   to use FamilySearch there; if they mention another research chat running in
   the same browser, warn that both will be slower and may disconnect.
+- **Models.** A handwritten record a conclusion rests on is read by two
+  different models: the first reading by the model that
+  `scan-transcribe/references/model-choice.md` names as first reader, the
+  blind second reading by the model it names as second reader. The agents
+  have `model: inherit` and would otherwise run on this conversation's
+  model, so pass the model explicitly every time you start `scan-reader` or
+  `evidence-verifier`, and write the model you passed (not what the agent
+  says about itself) into the ledger as `read_model` / `checked_model`. If
+  another model cannot be started here, say so: a second reading by the
+  same model is «не незалежне», and the claim stays at most «ймовірно».
 - **Levels.** Only підтверджено / ймовірно / гіпотеза / не знайдено.
   «Підтверджено» needs a blind second reading (evidence-verifier or the
   person). One reading, however clear, is at most «ймовірно» — in reports
   and in proposals for the tree alike.
+<!-- common-rules:end -->
 
 
-The scripts in `scripts/` (next to this file) read every xlsx in a folder,
+The scripts in `${CLAUDE_SKILL_DIR}/scripts/` (next to this file) read every xlsx in a folder,
 match sheets by name and columns by header, and fold spelling variants:
 Ukrainian/Russian/pre-reform letters (і/и/ы, є/е/ѣ, ь/ъ), surname case
 endings (Третьяк = Третяк = Третьякова), church vs. vernacular given names
 (Иоанн = Іван, Иаков = Яків, Адария = Дарія; list in `given_names.json`)
 and patronymic forms (Николаев/Николаевна → Николай).
 
-Locate the scripts first (plugin paths differ by host):
-`find / -name search_index.py -path "*metric-index-search*" 2>/dev/null | head -1`
-Run them with `python3 <script>` (they import `rodovid_common.py` from the
-same folder), passing the folder or files as arguments. Requires openpyxl.
+Run them as `python3 "${CLAUDE_SKILL_DIR}/scripts/search_index.py" …` (they
+import `rodovid_common.py` from the same folder, so any working directory
+works), passing the folder or files as arguments. Requires openpyxl.
+If that path does not exist (some hosts do not fill in the placeholder),
+look for the script in plugin folders only:
+`find "$HOME/.claude/plugins" /mnt /sessions -maxdepth 8 -path "*/skills/metric-index-search/scripts/search_index.py" 2>/dev/null | head -1`
+— never search the whole disk.
+`--kind` takes народження / шлюби / смерті / двори (also рождения / браки /
+смерти or birth / marriage / death / household). A wrong path, an old `.xls` file or a missing
+openpyxl gives one line saying what to fix (exit code 2): fix that, do not
+read the workbook some other way.
 
 ## Scripts
 
 | Script | Use |
 |---|---|
 | `search_index.py PATHS --surname X [--surname Y] [--given] [--patronymic] [--role] [--kind] [--years] [--church] [--mode exact\|prefix\|fuzzy]` | Every record mentioning the surname, one line per record, with the role it appears in (батько, мати, хрещені, наречений, поручителі, померлий, примітка), the spelling matched and its score, scan file and transcriber's note |
-| `families.py PATHS --surname X [--father Name] [--mode]` | Groups births by father → sibships; mothers; child deaths with the same father; recurring godparents. Flags anomalies automatically: several mothers under one father; the same mother under two fathers' names (misreading or another name form: Григорий/Георгий, Феодор Никитин/Марков, Михаил/Мирон); a father too young for a child (Радіон, 4 р., у 19-річного батька) |
+| `families.py PATHS --surname X [--father Name] [--mode]` | Groups births by father → sibships; mothers; child deaths with the same father, the father's own death and his wife's; every other death with the surname under «Інші смерті з цим прізвищем»; recurring godparents. Flags anomalies automatically: several mothers under one father; the same mother under two fathers' names (misreading or another name form: Григорий/Георгий, Феодор Никитин/Марков, Михаил/Мирон); a father too young for a child (Радіон, 4 р., у 19-річного батька) |
 | `coverage.py PATHS [--kind] [--church]` | Records per church per month — shows missing churches and months |
-| `check_transcription.py PATHS` | QA of a workbook: schema, numbering gaps/duplicates per church, date consistency, sex vs. counter column, implausible ages, share of uncertain readings per column |
+| `households.py PATHS [--surname X] [--place P] [--tolerance 2]` | Household lists (sheet «Двори»: confession registers, revisions, Rumyantsev): pairs households of successive years by names and age growth; shows who appeared and who disappeared; flags ages off by more than ±2 years (reasoning pattern 5). A paired household is a lead for pattern 6, not a proof |
+| `check_transcription.py PATHS [--strict]` | QA of a workbook: schema, numbering gaps/duplicates per year, place and church, date consistency, sex vs. counter column, implausible ages, share of uncertain readings per column; `--strict` exits with 1 when there is a «помилка» |
+
+`families.py`, `households.py`, `coverage.py` and `check_transcription.py`
+take `--format json` (and `search_index.py` `--format json|csv`) when the result goes to
+another script or a file; read the markdown yourself otherwise.
 
 ## Online index results go into a workbook first
 
 When the records come from an online index (FamilySearch search results,
 other databases) rather than an existing xlsx, save every relevant hit as
-a row with `scan-transcribe/scripts/index_writer.py` before reasoning about
+a row with `${CLAUDE_PLUGIN_ROOT}/skills/scan-transcribe/scripts/index_writer.py` before reasoning about
 families — one workbook per case is fine (e.g. «Вибли FamilySearch індекс
 Дубинські.xlsx»); years are taken from each record's date. Put in «Файл»
 the scan link (`…/ark:/61903/3:1:…`) when the scan was opened, otherwise

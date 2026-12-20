@@ -15,6 +15,7 @@ A case is **not done** until the checklist at the end passes. If a step
 cannot be done in this session, the report says which one and why, and the
 affected claims stay at a lower level.
 
+<!-- common-rules:start — generated from tools/common-rules.md by tools/sync_common.py; edit the source, not this copy -->
 ## Common rules (all rodovid-agent skills)
 
 - **Language.** Talk to the person in the language they use in this
@@ -45,10 +46,21 @@ affected claims stay at a lower level.
   xlsx indexes). While a sub-agent works in the browser, tell the person not
   to use FamilySearch there; if they mention another research chat running in
   the same browser, warn that both will be slower and may disconnect.
+- **Models.** A handwritten record a conclusion rests on is read by two
+  different models: the first reading by the model that
+  `scan-transcribe/references/model-choice.md` names as first reader, the
+  blind second reading by the model it names as second reader. The agents
+  have `model: inherit` and would otherwise run on this conversation's
+  model, so pass the model explicitly every time you start `scan-reader` or
+  `evidence-verifier`, and write the model you passed (not what the agent
+  says about itself) into the ledger as `read_model` / `checked_model`. If
+  another model cannot be started here, say so: a second reading by the
+  same model is «не незалежне», and the claim stays at most «ймовірно».
 - **Levels.** Only підтверджено / ймовірно / гіпотеза / не знайдено.
   «Підтверджено» needs a blind second reading (evidence-verifier or the
   person). One reading, however clear, is at most «ймовірно» — in reports
   and in proposals for the tree alike.
+<!-- common-rules:end -->
 
 ## 0. Load the case
 - Read existing case notes (project docs, memory, attached files) and
@@ -71,12 +83,19 @@ large unindexed > archive request).
   `families.py`, and `coverage.py` before any "not found").
 - Online indexes (FamilySearch search results): when a family or surname
   has **10 or more** index records, or you are reconstructing sibships, save
-  the hits as rows with `scan-transcribe/scripts/index_writer.py` (schema in
+  the hits as rows with
+  `${CLAUDE_PLUGIN_ROOT}/skills/scan-transcribe/scripts/index_writer.py` (schema in
   `scan-transcribe/references/schema.md`; `Файл` = the scan link `…/3:1:…`,
   or `індекс: <…/1:1:… link>` when only the index was seen) and run
   `families.py` on them — it catches the anomalies a manual reading misses
   (one mother under two fathers' names, a father too young for a child).
   Fewer records can stay in the case note's table.
+- Household lists (confession registers, revisions, Rumyantsev, Cossack
+  lists): save the households read into the sheet «Двори»
+  (`index_writer.py --sheet household`) and run
+  `${CLAUDE_PLUGIN_ROOT}/skills/metric-index-search/scripts/households.py`
+  to line them up across years (reasoning patterns 5 and 6) before
+  deciding which household is the family's.
 
 ## 3. Read scans — cheapest step that can answer first
 Reading images is the expensive part of a case. Go down this ladder and
@@ -105,8 +124,9 @@ stop at the first step that answers the question (details in
 7. **Continuous reading of running text** (deeds, court records, whole
    villages «на всяк випадок») is the last resort and needs approval.
 
-**Say the size before spending it.** Before any run of more than 30 images
-(one agent or several), tell the person: how many images, which step of the
+**Say the size before spending it.** Count it with
+`python3 "${CLAUDE_PLUGIN_ROOT}/skills/scan-transcribe/scripts/readlog.py" plan --from <a> --to <b>`.
+Before any run of more than 30 images (one agent or several), tell the person: how many images, which step of the
 ladder, what it can answer, and what the cheaper alternative is; then wait
 for a yes. A «так, починай» for a plan covers the steps named in it, not
 follow-up ranges the agents discover later. When a run ends without an
@@ -126,20 +146,37 @@ numbers.
 For every claim the answer depends on, and every claim proposed for the
 tree, run the `evidence-verifier` agent (if the named agent is not
 available, start a general-purpose agent with the instructions from the
-plugin's `agents/evidence-verifier.md`). Give it only: the **scan** link
-(`…/ark:/61903/3:1:…`) or the film-viewer link
-(`/search/film/<DGS>?i=<n-1>`), the entry number, and which fields to read.
-Never give it a `1:1:` index link — the index page shows a reading, so the
-check stops being blind — and never the earlier reading or the expected
-answer. Ask it also to confirm that DGS, image and entry number match.
-Give it the target lines only (the entries the claim rests on, plus «are
-there other surnames beginning with the same letter on this page»), not
-the whole page or range. Run it in the background when the person is waiting, and say roughly how
-long it takes (about 2–3 minutes per scan).
-- Agreement → the ledger can record `confirmed` with
-  `checked_by: evidence-verifier`.
-- Disagreement → keep `probable` or `hypothesis`, show both readings to the
-  person.
+plugin's `agents/evidence-verifier.md`). **Start it on the second-reader
+model from `scan-transcribe/references/model-choice.md`, passed
+explicitly — a model different from the one that made the first reading**
+(check the ledger's `read_model`). Never let it inherit this
+conversation's model by default. Verification is two separate runs:
+
+1. **`blind-read`.** Give it only: the mode, the **scan** link
+   (`…/ark:/61903/3:1:…`) or the film-viewer link
+   (`/search/film/<DGS>?i=<n-1>`), the entry number, which fields to read,
+   the model you started it with and a notes-file path. Never a `1:1:`
+   index link — the index page shows a reading, so the check stops being
+   blind — and never the earlier reading, the claim or the expected
+   answer. Ask it also to confirm that DGS, image and entry number match.
+   Give it the target lines only (the entries the claim rests on, plus
+   «are there other surnames beginning with the same letter on this
+   page»), not the whole page or range. Run it in the background when the
+   person is waiting, and say roughly how long it takes (about 2–3 minutes
+   per scan).
+2. **Compare with the script, not by eye:**
+   `python3 "${CLAUDE_PLUGIN_ROOT}/skills/scan-transcribe/scripts/compare_readings.py" <first notes> <second notes> --out <case>-звірка-E007.json`.
+   It folds ѣ/е, і/и, final ъ and case, and lists the fields that differ.
+3. **`review`** (optional, for chains of reasoning and tree proposals): a
+   new run with the ledger rows (`ledger.py export-md`) and the comparison
+   output. It may see the claims, so it never counts as a blind reading.
+
+- No disagreement in the decisive fields → the ledger can record
+  `confirmed` with `checked_by: evidence-verifier`, `checked_model: <the
+  model you passed>` and `compare_file: <the .json>`; the ledger refuses it
+  when both models are the same or the comparison shows a disagreement.
+- Disagreement → keep `probable` or `hypothesis`, show the «Розбіжності»
+  table to the person.
 - Verifier saw the index or the earlier reading → its check is not blind;
   the claim stays `probable`.
 - Verifier could not run (no browser, agent tool unavailable, the person
@@ -175,6 +212,12 @@ records are `гіпотеза` with both readings; index-only claims are at most
 - Do not reproduce copyrighted publications; cite and summarise.
 
 ## Definition of done (check before the final message)
+Run the ledger check first — it is required before the final message:
+`python3 "${CLAUDE_PLUGIN_ROOT}/skills/evidence-ledger/scripts/ledger.py" done <ledger.xlsx>`.
+It lists every «підтверджено» without an independent check, every «не
+знайдено» without the place searched and every hypothesis in the tree
+without its mark (exit code 1 while anything is open). Fix those rows or
+name them in the report as open; then go through the rest of the list:
 - [ ] Every claim in the answer has a ledger row with one of the four levels.
 - [ ] Every `підтверджено` was re-read by the verifier (or the person);
       nothing was upgraded on a single reading.

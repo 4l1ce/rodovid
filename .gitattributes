@@ -2,3 +2,11 @@
 # the marketplace manifest is only for `/plugin marketplace add`.
 .claude-plugin/marketplace.json export-ignore
 .gitattributes export-ignore
+# Development only: tests, maintainer tools, CI. The plugin archive is built
+# with `git archive`, which leaves these out.
+tests/ export-ignore
+tools/ export-ignore
+.github/ export-ignore
+requirements-dev.txt export-ignore
+pytest.ini export-ignore
+.gitignore export-ignore
