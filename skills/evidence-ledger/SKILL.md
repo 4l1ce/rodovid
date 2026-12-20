@@ -54,8 +54,8 @@ not enough.
 | Level | Colour | Use when |
 |---|---|---|
 | `confirmed` · підтверджено | green E2EFDA | Read on the original scan **and** independently re-read by someone other than the first reader (evidence-verifier agent or the person) |
-| `probable` · ймовірно | yellow FFF2CC | Scan read by one reader; or a key word is uncertain (?); or identity rests on several independent indirect matches; or **index only** (ceiling for index-only claims) |
-| `hypothesis` · гіпотеза | orange FCE4D6 | Inference by elimination or from a single match; **records that contradict each other** (state both in the reasoning) |
+| `probable` · ймовірно | blue DDEBF7 | Scan read by one reader; or a key word is uncertain (?); or identity rests on several independent indirect matches; or **index only** (ceiling for index-only claims) |
+| `hypothesis` · гіпотеза | yellow FFF2CC | Inference by elimination or from a single match; **records that contradict each other** (state both in the reasoning) |
 | `not_found` · не знайдено | red F4CCCC | Searched and not found — state where, and whether that source is complete |
 
 Do not invent other labels ("доведено", "невідомо", "суперечить",
