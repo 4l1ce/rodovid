@@ -29,7 +29,7 @@ Gate for `confirmed`:
 If the gate fails, the claim is refused with the reason; record it as
 `probable` and run the verifier.
 
-Colours: confirmed E2EFDA, probable FFF2CC, hypothesis FCE4D6, not_found F4CCCC.
+Colours: confirmed E2EFDA, probable DDEBF7, hypothesis FFF2CC, not_found F4CCCC.
 """
 from __future__ import annotations
 
@@ -58,8 +58,8 @@ UA_KEYS = {"особа": "person", "твердження": "claim", "подія"
            "місце": "place", "джерело": "source", "зображення": "image", "посилання": "link",
            "транскрипція": "transcript", "рівень": "level", "обґрунтування": "reasoning",
            "прочитав": "read_by", "перевірив": "checked_by", "дерево": "tree"}
-LEVELS = {"confirmed": ("підтверджено", "E2EFDA"), "probable": ("ймовірно", "FFF2CC"),
-          "hypothesis": ("гіпотеза", "FCE4D6"), "not_found": ("не знайдено", "F4CCCC")}
+LEVELS = {"confirmed": ("підтверджено", "E2EFDA"), "probable": ("ймовірно", "DDEBF7"),
+          "hypothesis": ("гіпотеза", "FFF2CC"), "not_found": ("не знайдено", "F4CCCC")}
 ALIASES = {"підтверджено": "confirmed", "доведено": "confirmed", "proven": "confirmed",
            "ймовірно": "probable", "likely": "probable",
            "гіпотеза": "hypothesis", "не знайдено": "not_found", "not found": "not_found"}
