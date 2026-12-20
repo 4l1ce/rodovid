@@ -119,7 +119,7 @@ def test_every_command_named_in_skills_exists():
     for script, uses in mentions.items():
         assert script in SCRIPTS, (script, uses[0][0])
         main_help = _script_help(SCRIPTS[script])
-        subs = re.search(r"usage: [^\n]*?\{([a-z,-]+)\} \.\.\.", main_help)
+        subs = re.search(r"usage: [^{]*?\{([a-z,-]+)\}\s+\.\.\.", main_help)
         subcommands = subs.group(1).split(",") if subs else []
         helps = {s: _script_help(SCRIPTS[script], s) for s in subcommands}
         all_help = main_help + "".join(helps.values())

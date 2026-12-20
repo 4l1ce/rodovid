@@ -12,12 +12,20 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
         python: ["3.9", "3.x"]
+        exclude:
+          # setup-python has no Python 3.9 build for Ubuntu 26.04 (ubuntu-latest);
+          # its builds of 3.9 stop at 24.04, so the oldest supported Python runs there.
+          - os: ubuntu-latest
+            python: "3.9"
+        include:
+          - os: ubuntu-24.04
+            python: "3.9"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0          # the compatibility test reads the v0.6.0 scripts from git
           fetch-tags: true
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -r requirements-dev.txt
