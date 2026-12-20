@@ -31,6 +31,8 @@ Gate for `confirmed`:
 If the gate fails, the claim is refused with the reason; record it as
 `probable` and run the verifier.
 
+Short FamilySearch links in link (1:1:XXXX-XXX, 3:1:XXXX-…) are made full.
+
 Colours: confirmed E2EFDA, probable FFF2CC, hypothesis FCE4D6, not_found F4CCCC.
 """
 from __future__ import annotations
@@ -74,6 +76,8 @@ NOT_BLIND = re.compile(
     r"знав\s*попереднє|знала\s*попереднє", re.I)
 # two readings by the same model agree, but do not confirm
 NOT_INDEPENDENT = re.compile(r"не\s*незалежн|not\s*independent", re.I)
+# agent files write links short (1:1:XXXX-XXX, 3:1:XXXX-…); the gate looks for "/1:1:" and "/3:1:"
+SHORT_LINK = re.compile(r"(?<![\w/:])(?=[13]:1:\w)")
 
 
 class GateError(SystemExit):
@@ -155,6 +159,8 @@ def init(path):
 def _norm_claim(obj):
     out = {UA_KEYS.get(k.lower(), k.lower()): v for k, v in obj.items()}
     out["level"] = canon_level(out.get("level", "hypothesis"))
+    if out.get("link"):
+        out["link"] = SHORT_LINK.sub("https://www.familysearch.org/ark:/61903/", str(out["link"]))
     out.setdefault("checked_on", dt.date.today().isoformat())
     return out
 
