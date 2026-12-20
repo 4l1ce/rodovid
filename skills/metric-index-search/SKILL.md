@@ -46,9 +46,10 @@ the `scan-transcribe` skill, «Which model reads»).
   to use FamilySearch there; if they mention another research chat running in
   the same browser, warn that both will be slower and may disconnect.
 - **Levels.** Only підтверджено / ймовірно / гіпотеза / не знайдено.
-  «Підтверджено» needs a blind second reading (evidence-verifier or the
-  person). One reading, however clear, is at most «ймовірно» — in reports
-  and in proposals for the tree alike.
+  «Підтверджено» needs a blind second reading by a different model than the
+  first (evidence-verifier), or by the person. One reading, however clear,
+  or two by the same model, is at most «ймовірно» — in reports and in
+  proposals for the tree alike.
 
 
 The scripts in `scripts/` (next to this file) read every xlsx in a folder,

@@ -46,9 +46,10 @@ affected claims stay at a lower level.
   to use FamilySearch there; if they mention another research chat running in
   the same browser, warn that both will be slower and may disconnect.
 - **Levels.** Only підтверджено / ймовірно / гіпотеза / не знайдено.
-  «Підтверджено» needs a blind second reading (evidence-verifier or the
-  person). One reading, however clear, is at most «ймовірно» — in reports
-  and in proposals for the tree alike.
+  «Підтверджено» needs a blind second reading by a different model than the
+  first (evidence-verifier), or by the person. One reading, however clear,
+  or two by the same model, is at most «ймовірно» — in reports and in
+  proposals for the tree alike.
 
 ## 0. Load the case
 - Read existing case notes (project docs, memory, attached files) and
@@ -131,19 +132,36 @@ plugin's `agents/evidence-verifier.md`). Give it only: the **scan** link
 (`/search/film/<DGS>?i=<n-1>`), the entry number, and which fields to read.
 Never give it a `1:1:` index link — the index page shows a reading, so the
 check stops being blind — and never the earlier reading or the expected
-answer. Ask it also to confirm that DGS, image and entry number match.
+answer. You may say which model did the first reading. For a reasoning
+review, which is a separate run, paste the output of `ledger.py export-md`
+into the brief: the verifier does not open xlsx files. Ask it also to
+confirm that DGS, image and entry number match.
 Give it the target lines only (the entries the claim rests on, plus «are
 there other surnames beginning with the same letter on this page»), not
-the whole page or range. Run it in the background when the person is waiting, and say roughly how
-long it takes (about 2–3 minutes per scan).
-- Agreement → the ledger can record `confirmed` with
+the whole page or range. Run it in the background when the person is
+waiting, and say roughly how long it takes (about 2–3 minutes per scan).
+- Agreement, and the verifier ran on a different model than the first
+  reading (Fable and Opus) → the ledger can record `confirmed` with
   `checked_by: evidence-verifier`.
+- Agreement on the same model (Opus and Opus) → `probable`, with
+  `checked_by` «друге читання: Opus, не незалежне»; then ask the person (see
+  below).
 - Disagreement → keep `probable` or `hypothesis`, show both readings to the
   person.
 - Verifier saw the index or the earlier reading → its check is not blind;
   the claim stays `probable`.
 - Verifier could not run (no browser, agent tool unavailable, the person
   stopped it) → say so in the report; those claims stay `probable` at most.
+
+**Asking the person** to settle a same-model agreement. Ask only about the
+records the conclusion rests on, and never ask them to read old handwriting
+from nothing. Show the fragment the verifier saved, with the decisive
+words line by line, in the spelling of the record, with unsure words marked
+(?). Ask whether each line matches; where two readings differ, show both and
+ask which one fits, or neither. A clear yes → `confirmed`, `checked_by`
+«людина, звірено транскрипцію з фрагментом». Anything else («не видно», «не
+знаю», or they put it off) leaves the record `probable` and in «Що
+лишилося»; the search goes on.
 
 ## 5. Reason and grade
 Apply `references/reasoning-patterns.md`. Record each claim in the ledger
@@ -176,8 +194,9 @@ records are `гіпотеза` with both readings; index-only claims are at most
 
 ## Definition of done (check before the final message)
 - [ ] Every claim in the answer has a ledger row with one of the four levels.
-- [ ] Every `підтверджено` was re-read by the verifier (or the person);
-      nothing was upgraded on a single reading.
+- [ ] Every `підтверджено` was re-read blind by a different model than the
+      first, or compared with the scan by the person; nothing was upgraded
+      on a single reading or on two readings by the same model.
 - [ ] Families reconstructed from 10+ index records went through
       `families.py`.
 - [ ] Every scan citation (DGS, image, entry) was copied from the viewer in
